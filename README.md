@@ -135,14 +135,17 @@ Between tabulated emissivities the interpolation is **1/T linear in ln ε**, whi
 law motivates and which beats interpolating T linearly in ε by thirty to fifty times; the
 numbers are in [`docs/tracker.md`](docs/tracker.md).
 
-## Two constants that differ on purpose
+## The camera pixel on the sample
 
-The camera pixel on the sample is **40 µm** in `apps/tracker` and `apps/ats_viewer`, and
-**42 µm** in the pre-heat analysis (`analysis/preheat_lead.py`, `preheat_widths.py`,
-`lead_bundle.py`). The 42 µm figure is the one used for every pre-heat quantity in the
-paper, including the box sizes and stand-off distances quoted there; the 40 µm in the apps
-affects only the spot-displacement sanity check the tracker prints. They are not
-reconciled in the code, so take 42 µm when reading any pre-heat geometry.
+**42 µm**, everywhere: `apps/tracker`, `apps/ats_viewer`, the browser UI of both viewers,
+and the pre-heat analysis (`analysis/preheat_lead.py`, `preheat_widths.py`,
+`lead_bundle.py`). It is the value every pre-heat geometry in the paper is quoted at — the
+box sizes, the stand-off distances, the read-out leads. The paper's 9 px reading box is
+378 µm.
+
+Earlier versions of the two apps carried 40 µm, which entered only the spot-displacement
+sanity check the tracker prints, never a temperature or a distance in the paper. If you
+have results from such a version, the pre-heat numbers are unaffected.
 
 ## Licence
 

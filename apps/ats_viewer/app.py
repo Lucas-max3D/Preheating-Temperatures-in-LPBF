@@ -40,7 +40,7 @@ PORT = int(sys.argv[2]) if len(sys.argv) > 2 else 8130
 MAX_OPEN = int(os.environ.get("ATS_MAX_OPEN", "2"))
 
 # Assumed camera pixel pitch on the sample, matching the laser spot tracker.
-PIXEL_UM = 40.0
+PIXEL_UM = 42.0
 
 app = Flask(__name__, static_folder="static")
 

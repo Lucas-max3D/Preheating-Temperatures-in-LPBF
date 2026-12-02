@@ -457,7 +457,7 @@ toolbar and press **re-track** — manual points are kept either way.
    (`trim`); y values off the parallel/hatch model are snapped onto it
    (`align`). The fitted zone models (slope, hatch step, span) are reported
    in the load response under `meta.zone_models`.
-6. **Physics model** — pixel size 40 µm, frame rate 1209 Hz (HT) / 2175 Hz (LT),
+6. **Physics model** — pixel size 42 µm, frame rate 1209 Hz (HT) / 2175 Hz (LT),
    scan speed parsed from the filename (`…mms`) give the expected displacement
    per frame. Tracked runs are split into the 57 scan lines (3 geometries ×
    19 lines; flyback return sweeps are filtered out by speed/direction), each

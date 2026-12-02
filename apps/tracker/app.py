@@ -35,7 +35,9 @@ PORT = int(sys.argv[3]) if len(sys.argv) > 3 else 8124
 
 DIRS = {"master": MASTER_DIR, "family": FAMILY_DIR}
 
-PIXEL_UM = 40.0          # camera pixel size on the sample
+PIXEL_UM = 42.0          # camera pixel on the sample; the same value as the
+                         # pre-heat analysis and the browser UI, and the one every
+                         # pre-heat geometry in the paper is quoted at
 FPS_HT = 1209.0          # frame rate for HT measurements
 FPS_LT = 2175.0          # frame rate for LT measurements
 
