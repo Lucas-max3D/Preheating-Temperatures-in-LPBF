@@ -255,8 +255,8 @@
   <div id="figbar">
     <div class="grp">
       <span class="grpLabel">global</span>
-      <label title="laser absorption coefficient α from Eq. 1 and 2. The paper's Table 1 reproduces at 0.6. Changing it rescales every Normalized Enthalpy and Volumetric Energy Density, and so redraws figure 12.">absorptivity α
-        <input type="number" id="fAbs" min="0.05" max="1" step="0.05" value="0.6"
+      <label title="laser absorption coefficient α from Eq. 1 and 2. The paper's Table 1 reproduces at 0.5. Changing it rescales every Normalized Enthalpy and Volumetric Energy Density, and so redraws figure 12.">absorptivity α
+        <input type="number" id="fAbs" min="0.05" max="1" step="0.05" value="0.5"
                style="width:62px"></label>
       <label title="camera pixel size on the sample, used for every pixel-to-millimetre and hatch-return-time conversion">pixel
         <input type="number" id="fPx" min="10" max="100" step="1" value="42"
@@ -1686,8 +1686,9 @@ $("exportCsv").onclick = () => {
 };
 
 // ======================================================== paper figures =====
-// Reproduces figures 9-15 (bar 14) of "Unveiling Preheating Temperatures during
-// LPBF" from the measurements this app already processes, plus a few extra
+// Reproduces figures 9-15 (bar 14) of "Hatch Return Time: a unifying metric for
+// intra-layer heat accumulation in powder bed fusion" from the measurements this
+// app already processes, plus a few extra
 // panels. Everything here is derived, not stored: changing absorptivity, pixel
 // size or the steady-state line window recomputes the lot.
 
@@ -1705,7 +1706,7 @@ const PAPER = {
   // Eq. 2's prefactor is all material and optics — density, heat capacity,
   // latent heat, spot radius, diffusivity — none of which vary here. Lumping
   // it into one constant leaves NE = K*alpha*P/sqrt(V), and K is fixed so that
-  // Table 1 reproduces exactly at the paper's alpha = 0.6.
+  // Table 1 reproduces exactly at the paper's alpha = 0.5.
   NE_K: 6.0555,
   // sample length per zone, and the paper's colours for it
   zones: [{z: 0, L: 6, c: "#e8eaed", n: "6 mm"},
@@ -1889,9 +1890,10 @@ const sd = a => {
 // ---------- the fit of Figure 15b ----------
 // T(HRT) = a * HRT^-b * exp(-c/HRT), HRT in ms. The paper prints the exponents
 // inline so a PDF copy reads "a*HRT-b*e-c/HRT"; this form is the one that
-// reproduces its own coefficients — a=1359, b=0.271, c=0.2167 gives 648 °C at
-// the 14.6 ms unidirectional HRT, against the ~600 °C it reports for the 6 mm
-// samples, and peaks at 1101 °C just below the shortest HRT actually measured.
+// reproduces its own coefficients — a=1124, b=0.210, c=0.044 gives 1076 °C at
+// 1 ms, 795 °C at 5 ms and 638 °C at the 14.6 ms unidirectional HRT, which are
+// the values quoted in the text. It peaks at 1265 °C at 0.21 ms (c/b), below
+// the shortest HRT the fit is drawn over.
 const hrtModel = (p, x) => p[0] * Math.pow(x, -p[1]) * Math.exp(-p[2]/x);
 
 // Gauss-Newton with a numeric Jacobian and simple damping. Three parameters and
@@ -1946,7 +1948,7 @@ function fitHrtPlus(pts, cols, p0){
   const ym = T.reduce((s,v) => s+v, 0)/T.length;
   const ssT = T.reduce((s,v) => s + (v-ym)*(v-ym), 0);
   const k = cols.length;
-  let g = new Array(k).fill(0), p = (p0 || [1359, 0.271, 0.2167]).slice();
+  let g = new Array(k).fill(0), p = (p0 || [1124, 0.210, 0.044]).slice();
   for (let it = 0; it < 8; it++){
     const y = T.map((v,i) => v - cols.reduce((s,c,j) => s + g[j]*c(pts[i]), 0));
     p = fitHrt(xs, y, p).p;
@@ -2422,7 +2424,7 @@ const FIGS = [
 {
   id: "f12a", n: "Figure 12a", title: "Mean preheating vs normalized enthalpy",
   cap: "Unidirectional only, lines 6–14. NE is linear in absorptivity α (Eq. 2), so <b>the α "
-     + "box slides this figure's x axis</b> and nothing else about it. At α = 0.6 the values "
+     + "box slides this figure's x axis</b> and nothing else about it. At α = 0.5 the values "
      + "reproduce the paper's Table 1. Points sharing a colour and an x are the paper's test: "
      + "equal NE and equal vector length should mean equal preheating.",
   xlabel: "normalized enthalpy", ylabel: "mean preheating temperature (°C)",
@@ -2464,8 +2466,8 @@ const FIGS = [
 {
   id: "f15b", n: "Figure 15b", title: "The same data with the paper's fitted model",
   cap: "Fit of <b>T(HRT) = a·HRT<sup>−b</sup>·e<sup>−c/HRT</sup></b> by least squares, with a "
-     + "95 % observation band. The paper reports a = 1359, b = 0.271, c = 0.2167 and R² = 0.85 "
-     + "— its own curve is drawn dashed for comparison.",
+     + "95 % observation band. Eq. 6 of the paper is a = 1124, b = 0.210, c = 0.044, R² = 0.68, "
+     + "which is this fit; the published curve is drawn dashed and lands on it.",
   xlabel: "hatch return time (ms)", ylabel: "preheating temperature (°C)",
   build(axes){
     const cfg = figCfg();
@@ -2476,14 +2478,14 @@ const FIGS = [
           for (const p of seriesOf(ppc, scan, zs.z, cfg))
             if (isFinite(p.hrt) && isFinite(p.T) && p.hrt > 0){ xs.push(p.hrt); ys.push(p.T); }
     if (!xs.length) return {series: [], empty: "no data"};
-    const fit = fitHrt(xs, ys, [1359, 0.271, 0.2167]);
+    const fit = fitHrt(xs, ys, [1124, 0.210, 0.044]);
     const x0 = Math.min(...xs), x1 = Math.max(...xs);
     const curve = [], band = [], ref = [];
     for (let i = 0; i <= 160; i++){
       const x = x0 + (x1-x0)*i/160;
       curve.push({x, y: hrtModel(fit.p, x)});
       band.push({x, y: hrtModel(fit.p, x), e: 1.96*fit.rmse});
-      ref.push({x, y: hrtModel([1359, 0.271, 0.2167], x)});
+      ref.push({x, y: hrtModel([1124, 0.210, 0.044], x)});
     }
     // The model has a maximum near HRT = c/b and collapses towards zero below
     // it. A handful of points sit down at 0.05 ms, so the curve's excursion
@@ -2642,7 +2644,7 @@ const FIGS = [
             all.push({...p, scan, ppc: ppc.n, z: zs.z, V: ppc.V});
     const inWin = all.filter(p => p.idx >= cfg.lineLo && p.idx <= cfg.lineHi);
     if (inWin.length < 50) return {series: [], empty: "not enough points"};
-    const fit = fitHrt(inWin.map(p=>p.hrt), inWin.map(p=>p.T), [1359,0.271,0.2167]);
+    const fit = fitHrt(inWin.map(p=>p.hrt), inWin.map(p=>p.T), [1124,0.210,0.044]);
     const res = p => p.T - hrtModel(fit.p, p.hrt);
     const series = [{pts: [{x: 0.5, y: 0}, {x: 19.5, y: 0}], line: true,
                      color: "#5f6773", width: 1}];
@@ -2695,7 +2697,7 @@ const FIGS = [
           if (isFinite(p.hrt) && isFinite(p.T) && p.hrt > 0)
             pts.push({...p, V: ppc.V});
     if (pts.length < 50) return {series: [], empty: "not enough points"};
-    const P0 = [1359, 0.271, 0.2167];
+    const P0 = [1124, 0.210, 0.044];
     const plain = fitHrt(pts.map(p=>p.hrt), pts.map(p=>p.T), P0);
     const cols = [p => p.idx - 10, p => p.V - 600];
     const ext = fitHrtPlus(pts, cols, P0);
@@ -2744,7 +2746,7 @@ const FIGS = [
           }
     }
     if (!xs.length) return {series: [], empty: "no data"};
-    const fit = fitHrt(xs, ys, [1359, 0.271, 0.2167]);
+    const fit = fitHrt(xs, ys, [1124, 0.210, 0.044]);
     const series = [{pts: [{x: Math.min(...xs), y: 0}, {x: Math.max(...xs), y: 0}],
                      line: true, color: "#5f6773", width: 1}];
     const stats = {};
@@ -2845,7 +2847,7 @@ const FIGS = [
         for (const p of seriesOf(ppc, scan, zs.z, cfg))
           if (isFinite(p.hrt) && isFinite(p.T) && p.hrt > 0) all.push({...p, scan});
     if (!all.length) return {series: [], empty: "no data"};
-    const fit = fitHrt(all.map(p=>p.hrt), all.map(p=>p.T), [1359, 0.271, 0.2167]);
+    const fit = fitHrt(all.map(p=>p.hrt), all.map(p=>p.T), [1124, 0.210, 0.044]);
     const lo = Math.min(...all.map(p=>p.T)), hi = Math.max(...all.map(p=>p.T));
     const series = [{pts: [{x: lo, y: lo}, {x: hi, y: hi}], line: true,
                      color: "#5f6773", width: 1.2, label: "1:1"}];

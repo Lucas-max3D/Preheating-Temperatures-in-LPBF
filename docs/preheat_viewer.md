@@ -56,7 +56,7 @@ on each change rather than storing it. The controls that matter:
 
 | control | what it does |
 |---|---|
-| `absorptivity α` | α of Eq. 1 and 2. Both NE and VED are linear in it, so it slides the x axis of the NE and VED figures and touches nothing else. The value that makes Table 1 reproduce is **0.6**. |
+| `absorptivity α` | α of Eq. 1 and 2. Both NE and VED are linear in it, so it slides the x axis of the NE and VED figures and touches nothing else. The value that makes Table 1 reproduce is **0.5**, which is the default. |
 | `emissivity` | the conversion point. The paper adopts **0.350**. Values above 0.4 depend on the fifth calibration column — read `calibration/README.md` first. |
 | `lines` | which lines count as steady state. The paper takes **6–14** of 19. |
 | box width | 9 px for the paper. |

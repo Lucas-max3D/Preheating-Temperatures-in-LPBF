@@ -24,7 +24,7 @@ import numpy as np
 HERE = os.path.dirname(os.path.abspath(__file__))
 FIGS = os.path.join(HERE, "figures")
 TARGET = 1.3793103448275863          # 3 frames at 2175 Hz, the common lead
-PAPER_FIT = (1359.0, 0.271, 0.2167)  # the coefficients printed in the manuscript
+PAPER_FIT = (1124.0, 0.210, 0.044)   # Eq. 6 of the manuscript, Figure 15b
 
 INK = "#1c1c1c"
 MUTED = "#6b6b6b"

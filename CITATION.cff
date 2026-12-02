@@ -1,38 +1,71 @@
 cff-version: 1.2.0
-title: "Preheating Temperatures in LPBF — code and derived data"
+title: "Hatch Return Time — code and derived data"
 message: >-
   If you use this software or the data in it, please cite the paper below.
 type: software
 authors:
-  # TODO complete the author list and add ORCIDs before publishing the repository.
   - family-names: Schlenger
     given-names: Lucas
-    affiliation: "Laboratory of Thermomechanical Metallurgy (LMTM), EPFL"
+    affiliation: "Thermomechanical Metallurgy Laboratory (LMTM), EPFL, Neuchâtel, Switzerland"
+  - family-names: DePond
+    given-names: Philip J.
+    affiliation: "Lawrence Livermore National Laboratory, Livermore, CA, USA"
+  - family-names: Guss
+    given-names: Gabe
+    affiliation: "Lawrence Livermore National Laboratory, Livermore, CA, USA"
+  - family-names: Buttard
+    given-names: Maxence
+    affiliation: "Thermomechanical Metallurgy Laboratory (LMTM), EPFL, Neuchâtel, Switzerland"
+  - family-names: Logé
+    given-names: Roland E.
+    affiliation: "Thermomechanical Metallurgy Laboratory (LMTM), EPFL, Neuchâtel, Switzerland"
 license: MIT
 repository-code: "https://github.com/Lucas-max3D/Preheating-Temperatures-in-LPBF"
 abstract: >-
-  Four web applications and the analysis scripts behind "Unveiling Preheating
-  Temperatures during LPBF": spot tracking of high-speed infrared recordings of
-  laser powder bed fusion, pre-heat temperature read-out ahead of the laser,
-  comparison against Abaqus simulations of the same builds, and the
-  hand-corrected tracking and derived tables for all six process parameter
-  combinations.
+  Four web applications and the analysis scripts behind "Hatch Return Time: a
+  unifying metric for intra-layer heat accumulation in powder bed fusion":
+  tracking of the melt pool front in high-speed infrared recordings of powder
+  bed fusion of Ti-6Al-4V, read-out of the preheating temperature ahead of the
+  laser, comparison against finite-element heat conduction simulations of the
+  same builds, and the hand-corrected tracking and derived tables for all six
+  process parameter combinations.
 keywords:
-  - laser powder bed fusion
+  - powder bed fusion
   - additive manufacturing
+  - hatch return time
+  - heat accumulation
   - infrared thermography
   - preheating temperature
-  - hatch return time
+  - Ti-6Al-4V
 references:
   - type: article
-    title: "Unveiling Preheating Temperatures during LPBF"
+    title: >-
+      Hatch Return Time: a unifying metric for intra-layer heat accumulation in
+      powder bed fusion
     authors:
       - family-names: Schlenger
         given-names: Lucas
+      - family-names: DePond
+        given-names: Philip J.
+      - family-names: Guss
+        given-names: Gabe
+      - family-names: Buttard
+        given-names: Maxence
+      - family-names: Logé
+        given-names: Roland E.
     # TODO journal, year, volume, pages and DOI once published.
   - type: dataset
-    title: "Preheating temperatures during LPBF: infrared recordings and simulation"
+    title: >-
+      Hatch return time in powder bed fusion: infrared recordings and simulation
     authors:
       - family-names: Schlenger
         given-names: Lucas
+      - family-names: DePond
+        given-names: Philip J.
+      - family-names: Guss
+        given-names: Gabe
+      - family-names: Buttard
+        given-names: Maxence
+      - family-names: Logé
+        given-names: Roland E.
     # TODO the Zenodo DOI, once minted.
