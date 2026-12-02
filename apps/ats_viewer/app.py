@@ -17,7 +17,6 @@ _sys.path.insert(0, _os.path.abspath(_os.path.join(
     _os.path.dirname(_os.path.abspath(__file__)), "..", "..")))
 import lpbf_paths
 
-import csv
 import hashlib
 import io
 import json
@@ -592,93 +591,6 @@ def api_histogram():
 
 
 # -- exports ----------------------------------------------------------------
-
-CSV_COLUMNS = [
-    ("file", lambda m: m.get("file")),
-    ("run", lambda m: m["name_fields"].get("run")),
-    ("set", lambda m: m["name_fields"].get("set")),
-    ("layer", lambda m: m["name_fields"].get("layer")),
-    ("scan", lambda m: m["name_fields"].get("scan")),
-    ("range_tag", lambda m: m["name_fields"].get("range_tag")),
-    ("power_w", lambda m: m["name_fields"].get("power_w")),
-    ("speed_mm_s", lambda m: m["name_fields"].get("speed_mm_s")),
-    ("width", lambda m: m.get("width")),
-    ("height", lambda m: m.get("height")),
-    ("n_frames", lambda m: m.get("n_frames")),
-    ("frame_rate_hz", lambda m: m.get("nominal_frame_rate_hz")),
-    ("duration_s", lambda m: m.get("nominal_duration_s")),
-    ("cal_min_c", lambda m: (m.get("active_preset") or {}).get("t_min_c")),
-    ("cal_max_c", lambda m: (m.get("active_preset") or {}).get("t_max_c")),
-    ("preset_index", lambda m: (m.get("active_preset") or {}).get("index")),
-    ("tag_matches_preset", lambda m: m.get("range_tag_matches_preset")),
-    ("camera", lambda m: (m.get("camera") or {}).get("model")),
-    ("serial", lambda m: (m.get("camera") or {}).get("serial")),
-    ("band_um", lambda m: "-".join(
-        str(v) for v in ((m.get("camera") or {}).get("spectral_band_um") or []))),
-    ("emissivity", lambda m: (m.get("object_parameters") or {}).get("emissivity")),
-    ("distance_m", lambda m: (m.get("object_parameters") or {}).get("distance_m")),
-    ("ambient_c", lambda m: (m.get("object_parameters") or {}).get("ambient_c")),
-    ("size_bytes", lambda m: m.get("size_bytes")),
-    ("error", lambda m: m.get("error")),
-]
-
-
-@app.route("/api/export/metadata.csv")
-def api_export_metadata():
-    buf = io.StringIO()
-    w = csv.writer(buf, lineterminator="\n")
-    w.writerow([c[0] for c in CSV_COLUMNS])
-    for meta in index.files:
-        meta.setdefault("name_fields", {})
-        row = []
-        for _, fn in CSV_COLUMNS:
-            try:
-                row.append(fn(meta))
-            except (KeyError, TypeError, AttributeError):
-                row.append(None)
-        w.writerow(row)
-    return Response(buf.getvalue(), mimetype="text/csv", headers={
-        "Content-Disposition": 'attachment; filename="ats_metadata.csv"'})
-
-
-@app.route("/api/export/metadata.json")
-def api_export_metadata_json():
-    return Response(json.dumps(jsonable(index.files), indent=1),
-                    mimetype="application/json", headers={
-        "Content-Disposition": 'attachment; filename="ats_metadata.json"'})
-
-
-@app.route("/api/export/frame.csv")
-def api_export_frame():
-    name = request.args.get("file", "")
-    item, err = ready(name)
-    if err:
-        return err
-    i = max(0, min(item.ats.n_frames - 1, request.args.get("i", 0, type=int)))
-    buf = io.StringIO()
-    np.savetxt(buf, item.ats.frame(i), fmt="%d", delimiter=",")
-    stem = os.path.splitext(name)[0]
-    return Response(buf.getvalue(), mimetype="text/csv", headers={
-        "Content-Disposition":
-            'attachment; filename="%s_frame%05d.csv"' % (stem, i)})
-
-
-@app.route("/api/export/trace.csv")
-def api_export_trace():
-    name = request.args.get("file", "")
-    item, err = ready(name)
-    if err:
-        return err
-    buf = io.StringIO()
-    w = csv.writer(buf, lineterminator="\n")
-    w.writerow(["frame", "time_s", "min_counts", "mean_counts", "max_counts"])
-    tr = item.trace
-    for k in range(len(tr["t"])):
-        w.writerow([k, tr["t"][k], tr["min"][k], tr["mean"][k], tr["max"][k]])
-    stem = os.path.splitext(name)[0]
-    return Response(buf.getvalue(), mimetype="text/csv", headers={
-        "Content-Disposition": 'attachment; filename="%s_trace.csv"' % stem})
-
 
 if __name__ == "__main__":
     print("FLIR ATS viewer")

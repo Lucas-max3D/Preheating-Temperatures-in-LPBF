@@ -15,7 +15,6 @@ _sys.path.insert(0, _os.path.abspath(_os.path.join(
 import lpbf_paths
 
 import csv
-import io
 import json
 import os
 import re
@@ -129,7 +128,7 @@ CALIB_FILES = {"HT": "HighTemperatureCalibration.csv",
 # per-frame exports in Conversion_videos: the first four columns reproduce them to
 # 0.001 K, and the fifth reproduces the 0.6 exports of two further recordings to
 # 0.000 K, while reading it as 0.5 is 55 K (LT) to 101 K (HT) out.
-# See preheat_viewer\calib_check\README.md.
+# See results/calibration_check/README.md.
 CALIB_EM = [0.1, 0.2, 0.3, 0.4, 0.6]
 _calib = {}
 
@@ -211,97 +210,7 @@ def temp_of(config, em, counts):
     return out
 
 
-def em_curve(config, em):
-    """The count -> temperature curve for one emissivity, as two arrays."""
-    cal = calibration(config)
-    ems = cal["em"]
-    e = min(max(float(em), ems[0]), ems[-1])
-    j = min(max(np.searchsorted(ems, e), 1), len(ems) - 1)
-    lo, hi = ems[j - 1], ems[j]
-    tl = np.array(cal["temps"][j - 1]) + 273.15
-    th = np.array(cal["temps"][j]) + 273.15
-    if hi == lo:
-        curve = tl - 273.15
-    else:
-        w = (np.log(e) - np.log(lo)) / (np.log(hi) - np.log(lo))
-        curve = 1.0 / (1.0 / tl + w * (1.0 / th - 1.0 / tl)) - 273.15
-    return np.array(cal["counts"]), curve
-
-
-def count_at_temp(config, em, temp):
-    """The pixel count that corresponds to a temperature, or None if that
-    temperature lies outside what the table covers."""
-    counts, curve = em_curve(config, em)
-    if temp < curve[0] or temp > curve[-1]:
-        return None
-    return float(np.interp(temp, curve, counts))
-
-
-_melt_cache = {}
-
 PREHEAT_HALF = 2          # a 5x5 square, the default
-
-
-def preheat_half(get, default=PREHEAT_HALF):
-    """Half-width of the square read for pre-heat, from a width in pixels.
-
-    Asked for in pixels because that is what the camera gives; the simulation
-    asks for its region in micrometres, and one pixel is about 42 um on these
-    files, so the 5 px default is roughly 210 um across.
-
-    Only odd widths are allowed. The square is (2h+1) a side centred on the
-    tracked pixel, so an even width cannot be centred - it would sit half a
-    pixel off the track in both directions and bias every reading the same way.
-    """
-    v = get("width_px")
-    if v in (None, ""):
-        return default
-    w = int(v)
-    if w < 1 or w > 41:
-        raise ValueError("pre-heat width must be 1 to 41 pixels, not %d" % w)
-    if w % 2 == 0:
-        raise ValueError("pre-heat width must be odd so the square centres on "
-                         "the tracked pixel; %d is even" % w)
-    return (w - 1) // 2
-# How many frames before the laser arrives the square is read. Measured on the
-# reviewed unidirectional masters: at the tracked location of frame n, the 5x5
-# mean falls while the material cools from earlier passes and then rises as the
-# laser approaches; the offset is the last frame before that rise, taken at the
-# 90th percentile over several hundred points per condition so it sits clear of
-# the rise rather than on top of it.
-#
-# Keyed by configuration and scan speed only, so a bidirectional file of the
-# same condition gets the same offset. The measurement was made on the
-# unidirectional data; on bidirectional runs the number that matters most is at
-# the turnaround, which is where the material has had the least time to cool.
-#
-#   condition   offset   that far ahead   pixels inside the calibration
-#   HT 500 mm/s    2        20.7 px                 30 %
-#   HT 700 mm/s    2        29.0 px                 41 %
-#   LT 500 mm/s    3        17.2 px                 95 %
-#   LT 700 mm/s    2        16.1 px                 95 %
-#
-# The HT figures are low because HT cannot see that cold: its table starts at
-# 2589 counts and the pre-heat sits near the 1530-count background. The valid
-# percentage plotted next to the temperature is what shows this.
-# Frames between reading the square and the laser reaching it, per condition.
-# HT bidirectional is the one case that differs from its unidirectional twin:
-# there the square is read 1 frame ahead, not 2.
-PREHEAT_OFFSET = {("HT", "uni",  500): 2, ("HT", "uni",  700): 2,
-                  ("HT", "bidi", 500): 1, ("HT", "bidi", 700): 1,
-                  ("LT", "uni",  500): 3, ("LT", "uni",  700): 2,
-                  ("LT", "bidi", 500): 3, ("LT", "bidi", 700): 2}
-
-
-def scan_of(fname):
-    return "bidi" if re.search(r"bidi", fname, re.I) else "uni"
-
-
-def preheat_offset(fname):
-    """Frames between reading the square and the laser reaching it."""
-    m = re.search(r"(\d+)mms", fname)
-    speed = int(m.group(1)) if m else None
-    return PREHEAT_OFFSET.get((file_config(fname), scan_of(fname), speed), 2)
 
 
 def parse_tags(name):
@@ -921,12 +830,6 @@ def load():
         payload["dir"] = where
         payload["fileid"] = fileid
         payload["config"] = file_config(fname)
-        payload["preheat_offset"] = preheat_offset(fname)
-        _m = re.search(r"(\d+)mms", fname)
-        payload["condition"] = "%s %s %s" % (file_config(fname) or "?",
-                                             scan_of(fname),
-                                             _m.group(1) if _m else "?")
-        payload["complement"] = complement_master(fname)
         payload["shape"] = list(state["arr"].shape)
         payload["ref"] = state["ref"]
     return jsonify(payload)
@@ -1465,57 +1368,6 @@ def global_preheat(master, offset, half=PREHEAT_HALF):
             "computed": time.strftime("%Y-%m-%d %H:%M")}
 
 
-def complement_master(fname):
-    """The master of the same run recorded with the other camera setting.
-
-    Same scan pattern, power and speed, HT against LT — `P15` bidi LT 150 W
-    700 mm/s pairs with `P16` bidi HT 150 W 700 mm/s.
-    """
-    cfg = file_config(fname)
-    if cfg not in ("HT", "LT"):
-        return None
-    want = "LT" if cfg == "HT" else "HT"
-    scan = "bidi" if re.search(r"bidi", fname, re.I) else "uni"
-    w = re.search(r"_(\d+)W_", fname)
-    sp = re.search(r"(\d+)mms", fname)
-    if not (w and sp):
-        return None
-    try:
-        names = sorted(os.listdir(MASTER_DIR))
-    except OSError:
-        return None
-    for fn in names:
-        if not fn.lower().endswith((".h5", ".hdf5")):
-            continue
-        if file_config(fn) != want:
-            continue
-        if ("bidi" if re.search(r"bidi", fn, re.I) else "uni") != scan:
-            continue
-        w2 = re.search(r"_(\d+)W_", fn)
-        s2 = re.search(r"(\d+)mms", fn)
-        if w2 and s2 and w2.group(1) == w.group(1) and s2.group(1) == sp.group(1):
-            return fn
-    return None
-
-
-def saved_widths(master):
-    """Widths, in pixels, this master already has a computed set for."""
-    out = []
-    try:
-        names = os.listdir(MASTER_DIR)
-    except OSError:
-        return out
-    for n in names:
-        if not n.startswith(master + ".globalpreheat") or not n.endswith(".json"):
-            continue
-        mid = n[len(master) + len(".globalpreheat"):-len(".json")]
-        if mid == "":
-            out.append(2 * PREHEAT_HALF + 1)
-        elif re.fullmatch(r"\.w\d+", mid):
-            out.append(int(mid[2:]))
-    return sorted(set(out))
-
-
 def global_path(master, half=PREHEAT_HALF):
     """Where a computed set is cached, one file per width.
 
@@ -1527,178 +1379,6 @@ def global_path(master, half=PREHEAT_HALF):
     """
     tag = "" if half == PREHEAT_HALF else ".w%d" % (2 * half + 1)
     return os.path.join(MASTER_DIR, master + ".globalpreheat%s.json" % tag)
-
-
-@app.route("/api/globalpreheat", methods=["GET", "POST"])
-def global_preheat_api():
-    """GET returns what was saved for this master, POST computes it afresh.
-
-    Computing reads every file of the parameter set, so the result is written
-    next to the master as `<master>.h5.globalpreheat.json` and simply reloaded
-    when the file is opened again. Pressing the button recomputes and replaces
-    it. Nothing about the open file is touched either way.
-    """
-    fname = state["file"] or ""
-    if request.method == "GET" and request.args.get("file"):
-        # the complementary master's result, without opening it
-        other = request.args.get("file")
-        if other not in os.listdir(MASTER_DIR):
-            return jsonify({"available": False})
-        fname = other
-    elif state["dir"] != "master":
-        return jsonify({"error": "open the master file of a set first"}), 400
-    if file_config(fname) not in CALIB_FILES:
-        return jsonify({"error": "no HT/LT marker in the file name"}), 404
-    try:
-        half = preheat_half(request.args.get if request.method == "GET"
-                            else (request.json or {}).get)
-    except (TypeError, ValueError) as e:
-        return jsonify({"error": "%s" % e}), 400
-    p = global_path(fname, half)
-
-    if request.method == "GET":
-        # "nothing saved yet" is an ordinary answer, not a failure. Which
-        # widths DO exist is part of the answer, so the page can offer them
-        # instead of the user guessing and recomputing for minutes to find out.
-        widths = saved_widths(fname)
-        if not os.path.exists(p):
-            return jsonify({"available": False, "width_px": 2 * half + 1,
-                            "widths_px": widths})
-        try:
-            with open(p) as fh:
-                res = json.load(fh)
-        except (OSError, ValueError) as e:
-            return jsonify({"available": False,
-                            "error": "saved result unreadable: %s" % e})
-        # the track it was built from may have moved on since
-        res["stale"] = res.get("stamp") != _stamp(fname)
-        # results written before the per-layer readings were stored cannot have
-        # their threshold moved; say so rather than pretending
-        res["legacy"] = res.get("format", 1) < 2
-        # results written before the width was recorded were all 5 px
-        res.setdefault("width_px", 2 * PREHEAT_HALF + 1)
-        res["widths_px"] = widths
-        return jsonify(res)
-
-    offset = int((request.json or {}).get("offset", preheat_offset(fname)))
-    # its own lock: global_preheat calls master_points, which takes master_lock
-    # itself, and a plain Lock is not reentrant
-    with global_lock:
-        res = global_preheat(fname, offset, half)
-    if "error" in res:
-        return jsonify(res), 400
-    try:
-        with open(p, "w") as fh:
-            json.dump(res, fh)
-        res["saved"] = True
-    except OSError as e:
-        res["saved"] = False
-        res["save_error"] = str(e)
-    res["stale"] = False
-    res["widths_px"] = saved_widths(fname)
-    return jsonify(res)
-
-
-@app.route("/api/preheat")
-def preheat():
-    """Temperature of the material just before the laser reaches it.
-
-    The 5x5 square sits at the tracked position of frame n but is read out of
-    frame n-offset, while the laser is still that many frames away. Raw counts
-    throughout — this reads the image and changes nothing about the tracking.
-    """
-    if state["arr"] is None or state["results"] is None:
-        return jsonify({"error": "no file loaded"}), 404
-    fname = state["file"] or ""
-    cfg = file_config(fname)
-    if cfg not in CALIB_FILES:
-        return jsonify({"error": "no HT/LT marker in the file name"}), 404
-    try:
-        off = int(request.args.get("offset", preheat_offset(fname)))
-        em = float(request.args.get("em", 0.35))
-        half = preheat_half(request.args.get)
-        cal = calibration(cfg)
-    except (OSError, ValueError) as e:
-        return jsonify({"error": "%s" % e}), 404
-    lo, hi = cal["lo"], cal["hi"]
-    arr = state["arr"]
-    ny, nx, nz = arr.shape
-    h = half
-    counts = [None] * nz
-    valid = [None] * nz
-    at = [None] * nz                      # where the square sat, for drawing
-    drop = set(state["deleted"])
-    for r in state["results"]:
-        z = r["z"]
-        if z in drop or z - off < 0:
-            continue
-        e = state["edits"].get(z)
-        if e:
-            x, y = e["x"], e["y"]
-        elif r.get("x") is not None and "x" in r:
-            x, y = r["x"], r["y"]
-        else:
-            continue
-        xi, yi = int(round(x)), int(round(y))
-        if not (h <= xi < nx - h and h <= yi < ny - h):
-            continue
-        box = arr[yi-h:yi+h+1, xi-h:xi+h+1, z - off]
-        counts[z] = float(box.mean())
-        valid[z] = round(float(((box >= lo) & (box <= hi)).mean()) * 100, 1)
-        at[z] = [xi, yi]
-    return jsonify({"offset": off, "em": em, "config": cfg, "half": h,
-                    "width_px": 2 * h + 1,
-                    "counts": [None if c is None else round(c, 1) for c in counts],
-                    "temp": temp_of(cfg, em, counts),
-                    "valid": valid, "at": at,
-                    "default_offset": preheat_offset(fname)})
-
-
-@app.route("/api/meltarea")
-def melt_area():
-    """Pixels above a temperature, per frame.
-
-    The threshold is converted to raw counts once and the stack is compared
-    against that, so this measures the image and never touches the tracking.
-    """
-    if state["arr"] is None:
-        return jsonify({"error": "no file loaded"}), 404
-    cfg = file_config(state["file"] or "")
-    if cfg not in CALIB_FILES:
-        return jsonify({"error": "no HT/LT marker in the file name"}), 404
-    try:
-        em = float(request.args.get("em", 0.35))
-        temp = float(request.args.get("temp", 1620))
-        thr = count_at_temp(cfg, em, temp)
-    except (OSError, ValueError) as e:
-        return jsonify({"error": "calibration unavailable: %s" % e}), 404
-    mode, label = "melt", "> %.0f °C" % temp
-    if thr is None:
-        # LT tops out well below melting point — its table only reaches ~941 °C
-        # at ε 0.35 — so there the meaningful count is the saturated one: the
-        # ceiling of the calibration, above which no temperature can be read.
-        cal = calibration(cfg)
-        counts, curve = em_curve(cfg, em)
-        if temp < curve[0]:
-            return jsonify({"error": "%.0f °C is below the %s table (%.0f °C)"
-                                     % (temp, cfg, curve[0])}), 400
-        thr = cal["hi"]
-        mode = "saturated"
-        label = "saturated ≥ %.0f cts (%.0f °C, the top of the %s table)" % (
-            thr, curve[-1], cfg)
-    key = (state["fileid"], round(thr, 1))
-    if key not in _melt_cache:
-        arr = state["arr"]
-        nz = arr.shape[2]
-        area = np.empty(nz, dtype=np.int32)
-        for a in range(0, nz, 256):          # in slabs, to keep the mask small
-            b = min(a + 256, nz)
-            area[a:b] = (arr[:, :, a:b] > thr).sum(axis=(0, 1))
-        _melt_cache.clear()                  # only the open file is of interest
-        _melt_cache[key] = area.tolist()
-    return jsonify({"thr": round(thr, 1), "temp": temp, "em": em,
-                    "mode": mode, "label": label, "config": cfg,
-                    "area": _melt_cache[key]})
 
 
 @app.route("/api/calibration")
@@ -1741,94 +1421,6 @@ def set_line():
             state["lines"][z] = ln
         save_edits()
         return jsonify(results_payload())
-
-
-@app.route("/api/export")
-def export():
-    res = state["results"]
-    if res is None:
-        return Response(status=404)
-    out = io.StringIO()
-    w = csv.writer(out)
-    em = request.args.get("em")
-    cfg = file_config(state["file"] or "")
-    temps = None
-    if em and cfg in CALIB_FILES:
-        try:
-            temps = dict(zip((r["z"] for r in res),
-                             temp_of(cfg, float(em), [r.get("peak") for r in res])))
-        except (OSError, ValueError):
-            temps = None
-    head = ["frame", "slice", "line", "x_front", "y_front", "x_raw", "y_raw",
-            "x_centroid", "y_centroid", "peak", "area", "dirx", "diry",
-            "flags", "source", "accepted"]
-    if temps is not None:
-        head.insert(10, "peak_C_em%s" % em)
-    w.writerow(head)
-    deleted = set(state["deleted"])
-    imposed = set((state["imposed"] or {}).get("frames", []))
-    for r in res:
-        z = r["z"]
-        manual = state["edits"].get(z)
-        x = manual["x"] if manual else r.get("x")
-        y = manual["y"] if manual else r.get("y")
-        if x is None and manual is None and not r["on"]:
-            continue
-        if z in deleted:
-            x = y = None
-        row_t = [] if temps is None else [temps.get(z, "")]
-        w.writerow([z, z + 1, line_of(r) or "",
-                    round(x, 2) if x is not None else "",
-                    round(y, 2) if y is not None else "",
-                    round(r["x_raw"], 2) if "x_raw" in r else "",
-                    round(r["y_raw"], 2) if "y_raw" in r else "",
-                    round(r["cx"], 2) if "cx" in r else "",
-                    round(r["cy"], 2) if "cy" in r else "",
-                    r.get("peak", "")] + row_t + [r.get("area", ""),
-                    round(r["dirx"], 3) if "dirx" in r else "",
-                    round(r["diry"], 3) if "diry" in r else "",
-                    ";".join(r["flags"]),
-                    "deleted" if z in deleted else "imposed" if z in imposed
-                    else "manual" if manual else "auto",
-                    1 if z in state["accepted"] else 0])
-    name = os.path.splitext(state["file"])[0].replace(" ", "") + "_track.csv"
-    return Response(out.getvalue(), mimetype="text/csv",
-                    headers={"Content-Disposition": f"attachment; filename={name}"})
-
-
-@app.route("/api/export_lines")
-def export_lines():
-    """57-column line array: columns 1-19 big (6 mm), 20-38 medium (4 mm),
-    39-57 small (2 mm) geometry; NaN where a line could not be tracked."""
-    res = state["results"]
-    if res is None:
-        return Response(status=404)
-    cols = {c: [] for c in range(1, 58)}
-    deleted = set(state["deleted"])
-    for r in res:
-        c = line_of(r)
-        if not c or r["z"] in deleted:
-            continue
-        manual = state["edits"].get(r["z"])
-        x = manual["x"] if manual else r.get("x")
-        y = manual["y"] if manual else r.get("y")
-        if x is not None:
-            cols[c].append((x, y))
-    nrow = max((len(v) for v in cols.values()), default=0)
-    out = io.StringIO()
-    w = csv.writer(out)
-    w.writerow([f"L{c:02d}_{a}" for c in range(1, 58) for a in ("x", "y")])
-    for i in range(nrow):
-        row = []
-        for c in range(1, 58):
-            if i < len(cols[c]):
-                row += [round(cols[c][i][0], 2), round(cols[c][i][1], 2)]
-            else:
-                row += ["NaN", "NaN"]
-        w.writerow(row)
-    name = os.path.splitext(state["file"])[0].replace(" ", "") + "_lines.csv"
-    return Response(out.getvalue(), mimetype="text/csv",
-                    headers={"Content-Disposition": f"attachment; filename={name}"})
 
 
 if __name__ == "__main__":

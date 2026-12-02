@@ -5,12 +5,12 @@ Browser app for tracking the laser spot (front edge) in thermography HDF5 stacks
 
 ## Run
 
-```bash
-python3 laser_spot_tracker/app.py
+```
+python apps/tracker/app.py        # http://127.0.0.1:8124
 ```
 
-Then open http://localhost:8124. Optional arguments:
-`app.py [master_dir] [family_dir] [port]` (port defaults to 8124).
+Optional arguments: `app.py [master_dir] [family_dir] [port]`. Without them the
+masters are read from `data/masters/`; `lpbf_paths.py` prints where that resolves to.
 
 ### The two data directories
 
@@ -86,8 +86,8 @@ shift carries them across exactly.
 sibling found for itself is dropped unless the master put one on the same
 frame — inside the master's span, past the end of it, and before it begins.
 Points placed by hand are not touched; they are not tracking. Frames edited by
-hand afterwards drop out of the imposed set and survive `✕`. Imposed points
-export with `source=imposed`.
+hand afterwards drop out of the imposed set and survive `✕`. Imposed points are
+stored with `source=imposed`.
 
 **The master's line numbers travel with its track.** Each imposed point is one
 master point moved to one frame, so its scan line comes across with it: a
@@ -108,14 +108,15 @@ or its edits change, making later imposes on other layers near-instant.
 
 ## Temperature (`°C` toggle)
 
-``calibration/` at the top of the repository` holds `HighTemperatureCalibration.csv` and
-`LowTemperatureCalibration.csv`: pixel count in column 1, then temperature for
-emissivity 0.1, 0.2, 0.3, 0.4 and 0.5. The table used is chosen from the
-`HT`/`LT` marker in the file name.
+`calibration/` at the top of the repository holds `HighTemperatureCalibration.csv`
+and `LowTemperatureCalibration.csv`: pixel count in column 1, then temperature for
+emissivity 0.1, 0.2, 0.3, 0.4 and 0.6 — the fifth column is labelled 0.5 and is not
+(see `calibration/README.md`). The table used is chosen from the `HT`/`LT` marker in
+the file name.
 
 **The tracking never sees this.** Detection, thresholds and every stored point
-work on raw counts exactly as before; the toggle changes what is displayed and
-adds a column to the export. Switching units re-renders the image but does not
+work on raw counts exactly as before; the toggle only changes what is displayed.
+Switching units re-renders the image but does not
 re-track.
 
 - **`°C` toggle** — the peak in the info panel and the min/max contrast fields
@@ -166,216 +167,6 @@ clamped into the window instead; switching back to counts restores the original
 values if you did not edit them. If a file's own peak runs past the top of its
 table the toolbar warns — `426` P9 peaks at 15149 counts against the LT table's
 14951.
-
-**Export** — with the toggle on, `Export CSV` gains a `peak_C_em<ε>` column
-next to `peak`, empty on frames whose count is off the table. With the toggle
-off the export is byte-for-byte what it was.
-
-### Melt pool area (third plot band)
-
-Below the `x` and `y` traces the plot carries a third band: how many pixels are
-above melting point in each frame. The temperature is converted to a count
-threshold once and the raw stack is compared against it — one pass, ~0.25 s —
-so this measures the image and changes nothing about the tracking. `melt`
-defaults to 1620 °C and can be edited; the threshold moves with `ε`, and both
-re-count after a short pause rather than on every keystroke.
-
-**On LT it counts saturated pixels instead.** The LT table only reaches ~941 °C
-at ε 0.35, so 1620 °C is nowhere on it and no count corresponds to melting.
-There the threshold falls back to the top of the calibration, 14951 counts,
-above which no temperature can be read at all — the band is labelled
-`sat px` and says so. LT has no single saturation value to key on (`507` piles
-up between 14850 and 15156, and the 65535 seen in some files is the overflow
-marker the tracker already flags as `glitch`), so the calibration ceiling is
-the meaningful line.
-
-On HT, 1620 °C at ε 0.35 lands at 8680 counts, comfortably inside the table.
-The current frame's count also appears in the info panel as `melt=… px` or
-`saturated=… px`.
-
-### Pre-heat temperature (fourth plot band)
-
-The temperature of the material just before the laser reaches it. A 5×5 square
-is placed at the tracked position of frame *n* but read out of frame
-*n − offset*, while the laser is still that many frames away. Raw counts
-throughout — this reads the image and changes nothing about the tracking.
-
-**The offset was measured, not assumed.** At the tracked location of frame *n*
-the 5×5 mean falls while the material cools from earlier passes, then rises as
-the laser approaches; the offset is the last frame before that rise. Taken at
-the 90th percentile over several hundred points per condition, on the reviewed
-unidirectional masters, so it sits clear of the rise rather than on top of it:
-
-| condition | offset | that far ahead | pixels inside the calibration | cooling before the turn |
-|---|---|---|---|---|
-| HT uni 500 mm/s | 2 fr | 20.7 px | 30 % | 253 cts / 10 fr |
-| HT uni 700 mm/s | 2 fr | 29.0 px | 41 % | 584 cts / 10 fr |
-| LT uni 500 mm/s | 3 fr | 17.2 px | 95 % | 980 cts / 10 fr |
-| LT uni 700 mm/s | 2 fr | 16.1 px | 95 % | 1143 cts / 10 fr |
-
-The table is keyed by configuration, **scan pattern** and speed. The
-measurement above was made on the unidirectional data, and the bidirectional
-files of each configuration inherit it — with one exception:
-
-| exception | offset |
-|---|---|
-| HT bidi 500 mm/s | **1 fr** |
-| HT bidi 700 mm/s | **1 fr** |
-
-**HT bidirectional reads 1 frame ahead, not 2.** On a bidirectional run the
-reading that matters most is at the turnaround, where the material has had the
-least time to cool, and HT is the configuration that struggles to see that cold
-at all. Reading one frame closer to the laser trades a little of the margin
-against the rise for a warmer, more readable square. This is a set value rather
-than a measured one.
-
-The note beside the `pre` box names the condition — now including the scan
-pattern, so `HT bidi 700` is distinguishable from `HT uni 700` — and its
-default, and turns amber if the value has been changed by hand; its tooltip
-carries the whole table.
-
-The offsets are small because the criterion is *just* before the laser: one
-frame earlier the spot is only 6–15 px away and its halo is already on the
-square. Multiplying offset by the spot's travel gives 16–29 px in every
-condition, which is the thermal reach ahead of the spot and is what makes the
-four numbers hang together.
-
-**On HT the reading is mostly not usable, and the plot says so.** HT cannot see
-that cold: its table starts at 2589 counts while the pre-heat sits near the
-1530-count background, so only 30–41 % of the 25 pixels fall inside the
-calibration — against 95 % on LT. That is what the *valid %* trace drawn over
-the temperature is for. On `426` (LT) 939 of 991 squares give a temperature,
-328–940 °C at ε 0.35; on `558` (HT) only 183 of 425 do.
-
-- **`pre`** sets the offset in frames, defaulting to the measured value for the
-  file's condition. **`box`** draws the square.
-- The square is drawn on the frame that *supplies* the reading, so it appears
-  ahead of the spot on un-melted material — cyan when at least half its pixels
-  are usable, grey when not.
-- The band plots the mean of the 25 pixels as temperature, with the valid
-  percentage (0–100) over it. The info panel repeats both for the current
-  frame.
-
-### Global pre-heat (`∑ global temperatures`)
-
-Available on a master file. It projects the master's track onto every layer of
-the parameter set, reads the 5×5 square in each, and pools them: for every
-master point, the **median of the layer means, over the layers whose square has
-≥ 80 % readable pixels**. Roughly 90–100 s for a ten-layer set.
-
-**The result is saved and comes back on its own.** It is written next to the
-master as `<master>.h5.globalpreheat.json` (~30 KB) and reloaded in about
-40 ms whenever that master is opened, so the plot is simply there. Pressing the
-button again recomputes and replaces the saved file. The header says when the
-stored result was computed, and if the master's track has changed since, it
-says that too rather than quietly showing a stale curve.
-
-**Counts are pooled, not temperatures.** Every layer's reading is stored with
-the share of its 25 pixels that were readable, and both the median and the
-conversion happen when the plot is drawn. So the two boxes beside the plot —
-`ε` and `min valid %` — re-render in about a millisecond and never re-read a
-file.
-
-`min valid %` sets how much of a layer's square has to be inside the
-calibration for its reading to count towards a point. It defaults to 80. On
-`497` P16 the effect of moving it:
-
-| threshold | points with a value | mean layers per point |
-|---|---|---|
-| 0 % | 395 | 9.3 |
-| 60 % | 318 | 6.9 |
-| 80 % | 308 | 6.5 |
-| 95 % | 293 | 6.2 |
-| 100 % | 287 | 6.1 |
-
-A result saved before the per-layer readings were kept cannot have its
-threshold moved; the box is disabled and the header says to recompute.
-
-#### The combined HT + LT plot
-
-Below the pair sits the same plot built from **both** camera settings. Every run was
-recorded twice, HT and LT — `P15` bidi LT 150 W 700 mm/s pairs with `P16` bidi
-HT 150 W 700 mm/s — and the two see different parts of the same curve: HT reads
-the hot end, LT the cool end.
-
-**LT is the source everywhere it can read, and HT stands in only where LT has
-saturated** — and then only where the HT point itself clears the validity
-threshold. LT covers almost the whole range, so this keeps one calibration for
-the bulk of every line and brings in the second only where the first has run
-out of scale.
-
-Saturation is read from the raw layer readings, *before* the validity filter,
-because saturated readings are exactly the ones that filter throws away. A
-reading counts as saturated when part of its 5×5 box is off the **top** of the
-table; `valid %` alone cannot say which end a pixel fell off, so the box mean
-settles it — the cold failures sit down near `lo` (~730 counts against
-`lo` = 965), the saturated ones are pinned at the ceiling (~14 800 against
-`hi` = 14 951). A point is saturated when most of its layers were. On `386` the
-two groups are three orders of magnitude apart in count, so nothing sits near
-the boundary.
-
-How much of a set this touches varies a great deal with sample size: on `386`
-+ `396`, the big samples (lines 1–19) never saturate at all and the combined
-plot is pure LT, while the medium samples give 44 saturated points on 5 lines
-and the small ones 50 on 11. Across six pairs LT saturates on 1.5 % (`426`) to
-19 % (`446`) of points — the shorter the line, the less it cools between passes.
-Every line that saturated had at least one usable HT point to put there.
-
-Because the two masters have their own tracks, they do not share sample
-positions; whether LT saturated at an HT point's distance is decided by the
-nearest LT point on that line.
-
-**The two calibrations do not agree perfectly where they meet.** At the joints
-on `386` + `396` the step between the last LT point and the first HT one runs
-17–94 °C, and some HT stand-ins read *below* the LT ceiling value they replace
-(811 °C where LT was pinned at ~930). That is the HT/LT cross-calibration
-showing, not an artefact of the rule — worth knowing before reading a small
-difference off a joint.
-
-Because both settings are read anyway, **the pair is always shown side by
-side** — LT on the left, HT on the right, with the hand-over below them. Which
-of the two happens to be the open file changes nothing about where each lands;
-opening `376` P4 bidi HT fills the left plot from its partner `365` and the
-right from `376` itself.
-
-The partner is found by scan pattern, power and speed, and its saved result is
-read without opening it. **If the partner's global temperatures have not been
-calculated the plot stays empty** and says which file to run — it is never
-filled in from one setting alone. Both plots use the same `ε` and
-`min valid %` boxes, each configuration converted through its own calibration
-table.
-
-Each plot shows pre-heat for one sample at a time — big (lines 1–19), medium
-(20–38) or small (39–57) — one trace per scan line, coloured by **a blue ramp
-across the sample**: the first line is the palest and the nineteenth the most
-saturated (`hsl(197 58% 78%)` to `hsl(220 95% 44%)`). The order is the point
-here, so the ramp reads as one, unlike the scan-line plot below the raw frame,
-where distinct hues are what let you tell neighbouring lines apart.
-
-**The x axis is distance along the line, not image x.** Each line's origin is
-where that line started, so a bidirectional file's left-to-right lines run the
-same way on the plot as its right-to-left ones instead of mirroring them. On
-`497` P16 the odd lines run 189 → 70 px in the image and the even ones 79 → 195,
-and both come out as 0 → ~120 px along the line.
-
-**The first line of the sample is drawn at 20 °C**, because nothing precedes
-it — there has been no earlier pass to pre-heat it. It is the flat trace at the
-pale end of the ramp, drawn slightly thicker.
-Note that this stretches the y axis down to room temperature, so the range the
-other lines actually occupy is compressed into the upper part of the plot.
-
-**A layer recorded with different camera settings is left out.** The same count
-means a different temperature there, so pooling it would be meaningless. The
-check is the background level: on `P22`, layers `554` and `555` sit at ~710
-counts against ~1525 for the rest, with their laser starting at frame 1301
-instead of 1834 and staying active for 2139 frames instead of ~500. They are
-excluded and named in the panel header. It matters — including them stretched
-the pooled counts from 2657–4646 to 2657–14868, because their brightness sails
-through the 80 % filter while meaning something else entirely.
-
-Read the header before the curve: `7 layers · 262 points pooled` with
-`2.9 layers per point (of 7)` means most points rest on three measurements, so
-the median is not heavily averaged and the trace is correspondingly noisy.
 
 ## Tuned detector settings
 
@@ -514,8 +305,8 @@ toolbar and press **re-track** — manual points are kept either way.
   it to act on the single frame. Seeking onto an unlined point pre-fills `line`
   with the line it sits closest to, so assigning is normally one click. Line `0`
   detaches points from every line. Assignments are saved in
-  `<file>.h5.track.json`, survive **re-track**, clear the `no_line` flag, and
-  feed both exports. There is no revert-to-the-automatic-fit button: an
+  `<file>.h5.track.json`, survive **re-track** and clear the `no_line` flag.
+  There is no revert-to-the-automatic-fit button: an
   assignment is changed by assigning a different number.
 - **Defining a line's extent** (`⇤ start` · `end ⇥`) — marks the current frame
   as the start or the end of the line in the `line` box. Nothing happens until
@@ -605,20 +396,12 @@ toolbar and press **re-track** — manual points are kept either way.
   follows the cooling hot spot. `⇧`+`D` deletes from the current frame to the
   end of the tracked run, which clears a whole cooling tail in one press.
   Deleted frames show a dim ✕ where the rejected point was and appear in
-  mauve on the timeline; pressing `d` again restores them. They are excluded
-  from the line export and appear in the per-frame CSV with empty coordinates
-  and `source = deleted`.
+  mauve on the timeline; pressing `d` again restores them. They are stored with
+  `source = deleted` and carry no coordinates.
 - **reference** overlay shows the manual ImageJ CSV (matched by run number)
   as a cyan square — note the CSV marks the particle *center*, so the tracked
   front edge should lead it by roughly the spot radius.
 - **re-track** re-runs with the chosen thresholds (manual points are kept).
-- **Export CSV** → per-frame table: `frame, slice, line, x_front, y_front,
-  x_raw, y_raw, x_centroid, y_centroid, peak, area, dirx, diry, flags,
-  source, accepted` (`x_raw/y_raw` = measured value before correction).
-- **Export lines** → 57-line array (`L01_x, L01_y … L57_x, L57_y`): columns
-  1–19 big (6 mm), 20–38 medium (4 mm), 39–57 small (2 mm) geometry; each
-  column holds the successive front points of that line, `NaN`-padded, and a
-  line that could not be tracked at all is entirely `NaN`.
 - Contrast is fixed across frames (no flicker during playback); adjust
   min/max or hit **reset** for the file's global range.
 

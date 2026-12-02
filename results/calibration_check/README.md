@@ -71,9 +71,9 @@ So `CALIB_EM` should read `[0.1, 0.2, 0.3, 0.4, 0.6]`, not `[0.1, 0.2, 0.3, 0.4,
 
 ### Fixed, 2026-12-02
 
-`CALIB_EM` now ends in 0.6 in both `laser_spot_tracker_all_files\app.py` and
-`preheat_viewer\app.py`, and the four emissivity inputs in the two `static\index.html`
-files accept up to 0.6 instead of stopping at 0.5. `verify_fix.py` imports the tracker's
+`CALIB_EM` now ends in 0.6 in `apps/tracker/app.py`, and the emissivity input of the
+tracker's interface accepts up to 0.6 instead of stopping at 0.5. `verify_fix.py`
+imports the tracker's
 own `temp_of` — not a copy of it — and checks it against FLIR's conversion from 0.1 to
 0.6; run it after any change to the tables or the interpolation:
 

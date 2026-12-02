@@ -7,7 +7,9 @@ No FLIR software required — the `.ats` container is read directly.
 
 ## Running it
 
-Double-click **`run_app.bat`**, then open <http://127.0.0.1:8130>.
+```
+python apps/ats_viewer/app.py        # http://127.0.0.1:8130
+```
 
 To point it somewhere else, or to move it off port 8130:
 
@@ -42,8 +44,7 @@ LT/HT, uni/bidi, parameter set and scan speed, or type in the search box.
   Click it to jump.
 
 **Right — the metadata**, everything the header carries plus what can be
-measured from the data. Exports: metadata for all files as CSV or JSON,
-the current frame as CSV or PNG, the per-frame trace as CSV.
+measured from the data. The current view can be saved as a PNG.
 
 ## Pixel values
 

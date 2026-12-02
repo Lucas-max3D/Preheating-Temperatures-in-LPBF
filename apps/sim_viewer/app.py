@@ -3,7 +3,7 @@
 Usage:  python3 app.py [sim_root] [cache_root] [port]
 
 Shows the NT11 field on the top surface of the AM simulations under
-`FLIR_Imaging_preheating/Simulations/<size>/<condition>/`. The surface is a
+`data/simulations/<size>/<condition>/`. The surface is a
 regular grid of nodes, so one node is one pixel and the view is the direct
 counterpart of a FLIR frame from the same condition.
 

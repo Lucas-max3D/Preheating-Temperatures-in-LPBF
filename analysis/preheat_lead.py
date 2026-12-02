@@ -65,8 +65,7 @@ import preheat_boxes as pb
 PX_UM = 42.0
 EM = 0.35                      # the adopted emissivity
 FPS = {"LT": 2175.0, "HT": 1209.0}
-OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)),
-                   "..", "preheat_viewer", "analysis", "lead_measured.json")
+OUT = os.path.join(lpbf_paths.ANALYSIS_DIR, "lead_measured.json")
 LINE_LO, LINE_HI = 6, 14       # within a sample, as everywhere else
 CENTRAL = (0.25, 0.75)         # the central half of the vector
 

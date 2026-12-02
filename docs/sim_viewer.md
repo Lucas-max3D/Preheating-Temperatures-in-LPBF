@@ -1,18 +1,17 @@
 # Simulation Top Surface Viewer
 
 Shows the Abaqus AM simulations under
-`FLIR_Imaging_preheating/Simulations/<size>/<condition>/` — the NT11
+`data/simulations/<size>/<condition>/` — the NT11
 temperature field on the **top surface**, the plane the laser runs on and the
 one the FLIR camera sees.
 
 The top surface is a regular grid of nodes, so **one node is one pixel** and a
-simulated frame is the direct counterpart of a measured one from
-[the pre-heat viewer](../preheat_viewer) next door.
+simulated frame is the direct counterpart of a measured one.
 
 ## Run
 
 ```
-run_app.bat
+python apps/sim_viewer/app.py        # http://127.0.0.1:8132
 ```
 
 Port **8132** (tracker 8124, ATS viewer 8130, pre-heat viewer 8131). Needs
@@ -194,7 +193,6 @@ that regime.
 | `app.py` | Flask backend: lists conditions, memory-maps the cache, serves frames as raw float32 |
 | `convert_top.py` | the one-time `nodes_top.csv` → `.npy` conversion |
 | `static/index.html` | the whole UI |
-| `run_app.bat`, `convert.bat` | launchers |
 
 ## What is present
 

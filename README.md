@@ -3,29 +3,32 @@
 Code and derived data for **"Hatch Return Time: a unifying metric for intra-layer heat
 accumulation in powder bed fusion"** — Schlenger, DePond, Guss, Buttard and Logé.
 
-Four small web apps and a set of analysis scripts turn high-speed infrared recordings of
-Ti-6Al-4V powder bed fusion into preheating temperatures ahead of the laser, and set those
-measurements against finite-element heat-conduction simulations of the same builds. The
-recordings themselves are far too large for a repository and live in a Zenodo deposit;
-everything needed to read them, and every number derived from them, is here.
+Three small web apps open the data this study is built on: the high-speed infrared
+recordings of Ti-6Al-4V powder bed fusion, and the finite-element heat conduction
+simulations of the same builds. Alongside them are the analysis scripts that turn the
+recordings into the published preheating temperatures, and every number derived from
+them. The recordings and the simulations themselves are far too large for a repository
+and live in a Zenodo deposit.
 
 ```
 pip install -r requirements.txt
-python apps/preheat_viewer/app.py        # http://127.0.0.1:8131 — works straight away
+python apps/tracker/app.py            # http://127.0.0.1:8124  a recording, and its track
+python apps/sim_viewer/app.py         # http://127.0.0.1:8132  a simulated top surface
+python apps/ats_viewer/app.py         # http://127.0.0.1:8130  a raw FLIR .ats sequence
 ```
 
-The pre-heat viewer needs no recordings at all: the per-recording results it reads are in
-`data/masters/`, so the measurement figures can be explored, and recomputed, on a fresh
-clone.
+The apps are viewers. They open a file, draw it, and in the tracker's case let the melt
+pool front be tracked and corrected by hand; nothing in them fits, pools or plots the
+published quantities. That work is in `analysis/` and `results/`, which run on the
+shipped tables and need no recordings at all.
 
 ## What is here
 
 | | |
 |---|---|
-| `apps/tracker` | Tracks the melt pool front frame by frame, lets the track be corrected by hand, and reads the preheating temperature in a window ahead of it. This is where the measurements come from. |
-| `apps/preheat_viewer` | Every condition at once: the preheating profiles, the hatch return time model, and the comparison against simulation. Reads the tracker's results. |
-| `apps/sim_viewer` | The simulated top surface as a camera-like frame, so a run can be read the same way a recording is. |
-| `apps/ats_viewer` | A reader and viewer for the raw FLIR `.ats` sequences, with a standalone `atsfile.py` to import from your own code. |
+| `apps/tracker` | Opens a recording frame by frame and tracks the melt pool front in it, with the track correctable by hand. This is where the measured positions come from. Its module also carries the pre-heat read-out the scripts in `analysis/` import. |
+| `apps/sim_viewer` | Opens a simulation and draws its top surface as a camera-like frame, so a run can be read the same way a recording is. |
+| `apps/ats_viewer` | Opens the raw FLIR `.ats` sequences, with a standalone `atsfile.py` to import from your own code. |
 | `analysis/` | The scripts that produce the published numbers — the read-out lead study, the window-width study, the simulation exports. |
 | `calibration/` | The two count-to-temperature tables and what is known about them. |
 | `data/` | The hand-corrected tracking, the preheating results at ten window widths, and the derived tables. |
@@ -63,8 +66,8 @@ naming difference only, the same recordings:
 | 6 | 213 W | 700 mm/s | `213W_700mms` | 24.3 | 60.9 |
 
 Normalized Enthalpy and Volumetric Energy Density are evaluated at an absorptivity of
-**A = 0.5** (Table 1), which is the viewer's default. Both are linear in it, so changing
-it slides the x axis of Figure 12 and nothing else.
+**A = 0.5**, printed in the caption of Table 1. Both are linear in it, so another value
+slides the x axis of Figure 12 and changes nothing else.
 
 `Large`, `medium` and `Small` in the file names are the 6, 4 and 2 mm scan vector lengths.
 The other constants: 50 µm hatch, 50 µm layer thickness, 19 tracks per layer, 1 mm sample
@@ -115,8 +118,8 @@ data sets of ten layers.
 The paper reads the **9 px** window. Six further recordings, from other layers of the same
 builds, carry a hand-corrected track only and contribute no preheating reading.
 
-`data/figures/` holds the data behind Figures 9–13 and 15 as flat CSV, as the viewer
-exports it. `data/analysis/` holds the derived tables: the preheating grid at each window
+`data/figures/` holds the data behind Figures 9–13 and 15 as flat CSV, one file per
+panel. `data/analysis/` holds the derived tables: the preheating grid at each window
 width (`measured_grid_w*.json`), the read-out lead study (`lead_*.json`), the reading rule
 the paper uses (`rule_paper.json`), and the simulated readings the measurement is compared
 against (`sim_points_paper.csv` — **filter `rule == 1`**, it holds a whole parameter grid).
@@ -169,10 +172,9 @@ measurements can be checked; see `calibration/README.md`.
 
 ```
 python lpbf_paths.py                                  # where everything resolves to
-python apps/preheat_viewer/app.py                     # the figures, from the shipped results
 cd results/figures_15        && python regenerate.py  # Figure 15 and the tables behind it
 cd results/calibration_check && python verify_fix.py  # the calibration, against FLIR's own
 ```
 
-Nothing above needs the recordings. Re-running the tracker, or recomputing the preheating
-results from scratch, needs the Zenodo deposit.
+Neither needs the recordings. Opening a recording in the tracker, or recomputing the
+preheating results from scratch, needs the Zenodo deposit.

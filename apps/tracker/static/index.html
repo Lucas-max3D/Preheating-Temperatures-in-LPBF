@@ -54,14 +54,6 @@
         display:block; width:100%; height:auto; }
   #lineplot { border:1px solid #2a2e36; border-radius:4px; display:block;
               width:100%; height:auto; cursor:crosshair; background:#101319; }
-  #globalPane { margin-top:10px; }
-  #globalRow { display:flex; gap:12px; align-items:flex-start; flex-wrap:wrap; }
-  #globalRow2 { margin-top:12px; }
-  .globalCol { flex:1 1 460px; min-width:340px; }
-  #globalPlotLT, #globalPlotHT, #globalPlot2 { border:1px solid #2a2e36;
-                border-radius:4px; display:block; width:100%; height:auto;
-                background:#101319; }
-  #combinedInfo, #ltInfo, #htInfo { font-size:11px; color:#8a919c; font-weight:400; }
   .paneLabel { font-size:11px; color:#78808c; margin:0 0 4px 2px;
                display:flex; gap:10px; align-items:baseline; flex-wrap:wrap; }
   .paneLabel b { color:#aab3c0; font-weight:600; }
@@ -87,8 +79,6 @@
   .sev-del  { background:#472e36; color:#d9a7b4; }
   #imposeInfo { font-size:11px; color:#8a919c; }
   #calInfo { font-size:11px; color:#8a919c; }
-  #preNote { font-size:11px; color:#8a919c; cursor:help; }
-  #preNote.custom { color:#e0bb90; }
   #calInfo.warn { color:#e0bb90; }
   #imposeInfo.on { color:#9db6e8; }
   #legend { font-size:11px; color:#8a919c; margin-top:4px; }
@@ -139,15 +129,6 @@
       <label title="show intensities as temperature using the calibration table for this camera configuration"><input type="checkbox" id="tempMode"> °C</label>
       <label title="assumed emissivity; between the tabulated values 1/T is interpolated against ln(emissivity)">ε
         <input type="number" id="emis" min="0.1" max="0.6" step="0.05" value="0.35" style="width:56px"></label>
-      <label title="pixels above this temperature are counted as melt pool; on LT, whose table stops far below it, the saturated pixels are counted instead">melt
-        <input type="number" id="meltT" min="200" max="4000" step="10" value="1620" style="width:64px"> °C</label>
-      <label title="frames between reading the 5x5 square and the laser reaching that spot; the default is measured per condition">pre
-        <input type="number" id="preOff" min="0" max="40" step="1" value="2" style="width:48px"> fr</label>
-      <label title="Width of the square read for pre-heat, in camera pixels. Must be odd so it centres on the tracked pixel — an even width sits half a pixel off the track and biases every reading the same way. One pixel is about 42 µm here, so 5 px is roughly 210 µm across; this is the measurement's own footprint, the thing the simulated region's width is meant to match. Changing it computes into its own file, so results at other widths are never overwritten.">width
-        <input type="number" id="preW" min="1" max="41" step="2" value="5" style="width:48px"> px
-        <span class="hint" id="preWum"></span></label>
-      <label title="draw the square that this frame supplies a pre-heat reading for"><input type="checkbox" id="showPre" checked> box</label>
-      <span id="preNote" title="Default frames read ahead of the laser, per condition:&#10;  HT uni  500 mm/s → 2 fr    HT uni  700 mm/s → 2 fr&#10;  HT bidi 500 mm/s → 1 fr    HT bidi 700 mm/s → 1 fr&#10;  LT uni  500 mm/s → 3 fr    LT uni  700 mm/s → 2 fr&#10;  LT bidi 500 mm/s → 3 fr    LT bidi 700 mm/s → 2 fr&#10;The unidirectional offsets were measured as the last frame before the 5×5 mean starts rising into the laser, at the 90th percentile over several hundred points per condition. HT bidirectional was set to 1 fr by hand."></span>
       <span id="calInfo"></span>
     </div>
     <div class="grp">
@@ -173,7 +154,6 @@
       <span id="spanInfo"></span>
     </div>
     <div class="grp">
-      <button id="globalPre" title="project this master's track onto every layer of the set, read the pre-heat square in each, and pool them">∑ global temperatures</button>
       <button id="impose" title="copy the master file's reviewed track onto this file, aligned in time and position">⇩ master track</button>
       <button id="unimpose" title="remove the imposed track and go back to this file's own tracking">✕</button>
       <span id="imposeInfo"></span>
@@ -182,8 +162,6 @@
       <button id="accept" title="mark frame as reviewed-OK (a)">✓ accept</button>
       <button id="clearPt" title="remove manual point (c)">✕ manual</button>
       <button id="delPt" title="delete/restore the tracked point of this frame (d); Shift+D deletes from here to the end of the tracked run — e.g. a cooling tail">🗑 point</button>
-      <button id="export" class="primary">Export CSV</button>
-      <button id="exportLines" class="primary" title="57-column array: 1-19 big, 20-38 medium, 39-57 small; NaN = untracked">Export lines</button>
     </div>
   </div>
   <div id="stage">
@@ -203,38 +181,6 @@
           · ● line start · ○ line end</span>
       </div>
       <canvas id="lineplot" width="1024" height="512"></canvas>
-    </div>
-  </div>
-  <div id="globalPane" style="display:none">
-    <div class="paneLabel">
-      <b>global pre-heat</b>
-      <span id="globalInfo"></span>
-      <label>sample
-        <select id="globalZone">
-          <option value="0">big (lines 1–19)</option>
-          <option value="1">medium (lines 20–38)</option>
-          <option value="2">small (lines 39–57)</option>
-        </select></label>
-      <label title="only the conversion changes — the pooled counts are not recomputed">ε
-        <input type="number" id="globalEm" min="0.1" max="0.6" step="0.05" value="0.35" style="width:56px"></label>
-      <label title="a layer's reading counts towards a point only if at least this share of its 25 pixels is inside the calibration; applied to the stored readings, so no file is read again">min valid
-        <input type="number" id="globalMinValid" min="0" max="100" step="5" value="80" style="width:56px"> %</label>
-      <span class="hint">median over the layers that clear it</span>
-    </div>
-    <div id="globalRow">
-      <div class="globalCol">
-        <div class="paneLabel"><b>LT</b> <span id="ltInfo"></span></div>
-        <canvas id="globalPlotLT" width="1024" height="512"></canvas>
-      </div>
-      <div class="globalCol">
-        <div class="paneLabel"><b>HT</b> <span id="htInfo"></span></div>
-        <canvas id="globalPlotHT" width="1024" height="512"></canvas>
-      </div>
-    </div>
-    <div id="globalRow2">
-      <div class="paneLabel"><b>HT + LT combined</b>
-        <span id="combinedInfo"></span></div>
-      <canvas id="globalPlot2" width="1024" height="512"></canvas>
     </div>
   </div>
   <canvas id="timeline" width="1600" height="46"></canvas>
@@ -275,10 +221,6 @@ const state = {
   cache:new Map(), pending:new Map(), gen:0, timer:null,
   span:{line:null, start:null, end:null},   // half-built line extent
   cal:null,                                 // count <-> temperature table
-  melt:null,                                // per-frame pixels above melting
-  pre:null,                                 // pre-heat temperature per frame
-  global:null,                              // pooled pre-heat over the set
-  globalComp:null,                          // the same for the HT/LT partner
 };
 const $ = id => document.getElementById(id);
 const cv = $("cv"), ctx = cv.getContext("2d");
@@ -377,11 +319,6 @@ async function loadFile(name, where, refreshFamily){
   state.file = name; state.dir = d.dir; state.fileid = d.fileid; state.ref = d.ref;
   $("showRef").disabled = !d.ref;
   await loadCalibration();
-  loadMelt();
-  if (d.preheat_offset) $("preOff").value = d.preheat_offset;
-  updatePreNote();
-  loadPreheat();
-  loadSavedGlobal();
   if (d.meta){
     $("vmin").value = Math.floor(d.meta.bg*0.9);
     $("vmax").value = Math.ceil(d.meta.high*1.01);
@@ -403,11 +340,6 @@ async function loadFile(name, where, refreshFamily){
 function updateImpose(){
   const d = state.data || {};
   const isMaster = state.dir === "master";
-  $("globalPre").disabled = !isMaster || !d.config;
-  if (!isMaster){ $("globalPane").style.display = "none"; state.global = null; }
-  $("globalPre").title = state.global
-    ? "recompute and replace the saved result for this parameter set"
-    : "project this master's track onto every layer of the set, read the pre-heat square in each, and pool them";
   const has = !!d.imposed;
   $("impose").disabled = isMaster || !d.master;
   $("unimpose").disabled = !has;
@@ -557,7 +489,6 @@ function drawOverlay(){
     ctx.beginPath(); ctx.arc(d.cx[z]*S+S/2, d.cy[z]*S+S/2, 3, 0, 7); ctx.fill();
   }
   // front point (manual overrides auto)
-  drawPreheatBox();
   const p = pointAt(z);
   if (p){
     ctx.strokeStyle = p.manual ? "#b09aff" : "#6aff9e";
@@ -588,23 +519,6 @@ function drawOverlay(){
       ctx.stroke();
     }
   }
-}
-
-// the square this frame supplies a reading for sits at the tracked position of
-// frame z+offset, so on this frame it is still ahead of the laser
-function drawPreheatBox(){
-  const p = state.pre;
-  if (!p || !p.at || !$("showPre").checked) return;
-  const z = state.z + (p.offset || 0);
-  const a = z < p.at.length ? p.at[z] : null;
-  if (!a) return;
-  const S = SCALE, half = (p.half || 2);
-  const x0 = (a[0]-half)*S, y0 = (a[1]-half)*S, w = (2*half+1)*S;
-  ctx.save();
-  ctx.strokeStyle = (p.valid && p.valid[z] >= 50) ? "#7ad4ff" : "#9aa3ae";
-  ctx.setLineDash([4,3]); ctx.lineWidth = 1.5;
-  ctx.strokeRect(x0, y0, w, w);
-  ctx.restore();
 }
 
 function pointAt(z){
@@ -674,7 +588,7 @@ function drawPlot(){
   const W = pl.width, H = pl.height;
   pctx.clearRect(0,0,W,H);
   pctx.fillStyle = "#171a20"; pctx.fillRect(0,0,W,H);
-  const band = H/4;
+  const band = H/2;
   const draw = (ymax, y0, hh, color, label, valueOf) => {
     pctx.strokeStyle = color; pctx.lineWidth = 1;
     pctx.beginPath();
@@ -692,57 +606,8 @@ function drawPlot(){
   draw(NX, 0, band-4, "#6aff9e", "x", z => { const p = pointAt(z); return p ? p.x : null; });
   draw(NY, band+2, band-4, "#ffb36a", "y", z => { const p = pointAt(z); return p ? p.y : null; });
 
-  // third band: melt pool area, or why there is none
-  const m = state.melt, y0 = 2*band+2, hh = band-4;
-  if (m && m.area){
-    let mx = 0;
-    for (const v of m.area) if (v > mx) mx = v;
-    mx = mx || 1;
-    const col = m.mode === "saturated" ? "#e08a6a" : "#f26fd0";
-    draw(mx, y0, hh, col, "", z => (z < m.area.length ? m.area[z] : null));
-    pctx.fillStyle = col; pctx.font = "11px monospace";
-    pctx.fillText(m.mode === "saturated" ? "sat px" : "melt px", 6, y0+12);
-    pctx.fillStyle = "#78808c";
-    pctx.fillText(`${m.label}  ·  peak ${mx} px`, 60, y0+12);
-  } else {
-    pctx.fillStyle = "#5f6773"; pctx.font = "11px monospace";
-    pctx.fillText("melt px", 6, y0+12);
-    pctx.fillText(m && m.error ? m.error : "no calibration for this file", 60, y0+12);
-  }
-
-  // fourth band: pre-heat temperature, with the share of usable pixels over it
-  const p = state.pre, py = 3*band+2, ph = band-4;
-  if (p && p.temp){
-    const vals = p.temp.filter(v => v !== null);
-    if (vals.length){
-      let tmin = Math.min(...vals), tmax = Math.max(...vals);
-      if (tmax - tmin < 1) tmax = tmin + 1;
-      draw(1, py, ph, "#7ad4ff", "", z =>
-        (p.temp[z] === null || p.temp[z] === undefined) ? null
-          : (p.temp[z] - tmin) / (tmax - tmin));
-      draw(100, py, ph, "#8fe0b0", "", z =>
-        (p.valid[z] === null || p.valid[z] === undefined) ? null : p.valid[z]);
-      pctx.fillStyle = "#7ad4ff"; pctx.font = "11px monospace";
-      pctx.fillText("pre °C", 6, py+12);
-      pctx.fillStyle = "#78808c";
-      pctx.fillText(`${tmin.toFixed(0)}–${tmax.toFixed(0)} °C at ε ${(+$("emis").value)}`
-                    + `, offset ${p.offset} fr`, 60, py+12);
-      pctx.fillStyle = "#8fe0b0";
-      pctx.fillText("valid % (0–100)", 6, py+ph-4);
-    } else {
-      pctx.fillStyle = "#5f6773"; pctx.font = "11px monospace";
-      pctx.fillText("pre °C", 6, py+12);
-      pctx.fillText("every square is outside the calibration window"
-                    + " — nothing readable at this emissivity", 60, py+12);
-    }
-  } else {
-    pctx.fillStyle = "#5f6773"; pctx.font = "11px monospace";
-    pctx.fillText("pre °C", 6, py+12);
-    pctx.fillText(p && p.error ? p.error : "no calibration for this file", 60, py+12);
-  }
-
   pctx.strokeStyle = "#303540";
-  for (const y of [band, 2*band, 3*band]){
+  for (const y of [band]){
     pctx.beginPath(); pctx.moveTo(0,y); pctx.lineTo(W,y); pctx.stroke();
   }
   const X = state.z/state.n*W;
@@ -753,9 +618,8 @@ function drawPlot(){
 // ---------- counts <-> temperature ----------
 // The table gives temperature for a handful of emissivities. Between two of
 // them 1/T is interpolated against ln(eps): for a pyrometer that is what Wien's
-// law gives, and on the LT table -- where the 0.2 column exists and can be
-// checked -- it reproduces it to 2.6 K, against 90 K interpolating T linearly
-// in eps.
+// law gives, and it beats interpolating T linearly in eps by thirty to fifty
+// times. The hold-one-out numbers are in docs/tracker.md.
 function calCurve(){
   const c = state.cal;
   if (!c || !c.em.length) return null;
@@ -895,459 +759,12 @@ $("emis").addEventListener("input", () => {
   state.calCurve = null;
   if (state.cal) updateCalInfo();
   if (inTemp()) seek(state.z);
-  queueMelt();                    // the melt threshold moves with emissivity
-  queuePreheat();
 });
 
-// ---------- global pre-heat ----------
-// The server pools raw counts across every layer of the parameter set. Only
-// the count -> temperature step happens here, so changing the emissivity is
-// instant and never re-reads a file.
-const gpLT = $("globalPlotLT"), ltctx = gpLT.getContext("2d");
-const gpHT = $("globalPlotHT"), htctx = gpHT.getContext("2d");
-const gp2 = $("globalPlot2"), g2ctx = gp2.getContext("2d");
-
-// The global plots run a blue ramp across a sample: the first line, which had
-// nothing before it, is the palest, and the nineteenth the most saturated.
-// (The scan-line plot keeps its own distinct hues — there the point is to tell
-// neighbouring lines apart, not to read an order off them.)
-function sampleBlue(idx){
-  const f = Math.min(Math.max(idx / 18, 0), 1);
-  const h = 197 + 23 * f;                 // light cyan-blue -> deep blue
-  const s = 58 + 37 * f;
-  const l = 78 - 34 * f;
-  return `hsl(${h.toFixed(0)} ${s.toFixed(0)}% ${l.toFixed(0)}%)`;
-}
-
-// Both tables are needed for the combined plot, so they are kept per
-// configuration rather than only for the open file.
-state.cals = {};
-async function calFor(config){
-  if (!config) return null;
-  if (state.cals[config] !== undefined) return state.cals[config];
-  const c = await api("/api/calibration?config=" + encodeURIComponent(config));
-  state.cals[config] = c.error ? null : c;
-  return state.cals[config];
-}
-
-function curveOf(cal, em){
-  if (!cal || !cal.em.length) return null;
-  const want = Math.min(Math.max(em || 0.35, cal.em[0]), cal.em[cal.em.length-1]);
-  let j = 1;
-  while (j < cal.em.length - 1 && cal.em[j] < want) j++;
-  const lo = cal.em[j-1], hi = cal.em[j], tl = cal.temps[j-1], th = cal.temps[j];
-  if (hi === lo) return tl.slice();
-  const w = (Math.log(want) - Math.log(lo)) / (Math.log(hi) - Math.log(lo));
-  return tl.map((v, i) => {
-    const a = 1/(v + 273.15), b = 1/(th[i] + 273.15);
-    return 1/(a + w*(b - a)) - 273.15;
-  });
-}
-
-function tempOn(cal, curve, count){
-  if (!cal || !curve || count === null || count === undefined) return null;
-  if (count < cal.lo || count > cal.hi) return null;
-  const cs = cal.counts;
-  let a = 0, b = cs.length - 1;
-  while (b - a > 1){ const m = (a+b) >> 1; if (cs[m] <= count) a = m; else b = m; }
-  const f = cs[b] === cs[a] ? 0 : (count - cs[a]) / (cs[b] - cs[a]);
-  return curve[a] + f * (curve[b] - curve[a]);
-}
-
-const globalCurve = () => curveOf(state.cal, +$("globalEm").value);
-const globalTemp = (count, curve) => tempOn(state.cal, curve, count);
-
-const ROOM_C = 20;        // the first line of a sample has had no pass before it
-
-// A point's value is the median of the layer readings that clear the validity
-// threshold. The readings are stored, so moving the threshold is just this
-// filter and no file is read again.
-function pooledOf(p, thr){
-  if (!p.obs) return {c: p.count === undefined ? null : p.count, n: p.n || 0};
-  const v = p.obs.filter(o => o[1] >= thr).map(o => o[0]).sort((a,b) => a-b);
-  return {c: v.length ? v[v.length >> 1] : null, n: v.length};
-}
-
-// Distance along the line, not image x: the origin is where that line started,
-// so a bidirectional file's left-to-right lines run the same way on the plot as
-// its right-to-left ones instead of mirroring them.
-// Is this box running off the TOP of its table rather than the bottom?
-// `valid%` counts the pixels inside [lo, hi] without saying which end the rest
-// fell off, so the box mean settles it: a cold failure sits down near `lo`, a
-// saturated one is pinned at the ceiling. Deliberately read from the raw
-// readings, before the validity filter — saturated readings are exactly the
-// ones that filter throws away, so filtering first would hide them.
-function saturated(p, cal){
-  const obs = p.obs;
-  if (!obs || !obs.length || !cal) return false;
-  const mid = (cal.lo + cal.hi) / 2;
-  let hot = 0;
-  for (const o of obs) if (o[1] < 100 && o[0] > mid) hot++;
-  return hot * 2 >= obs.length;         // most layers saw it saturate
-}
-
-// Every point of one sample, by line: distance along the line, the pooled
-// temperature (null where nothing readable survives the threshold) and whether
-// the box was saturated.
-function samplePoints(g, cal, zone, em, thr){
-  const out = new Map();
-  if (!g || !g.points || !cal) return out;
-  const loL = zone*19 + 1, hiL = zone*19 + 19;
-  const curve = curveOf(cal, em);
-  const byLine = new Map();
-  for (const p of g.points){
-    if (!p.line || p.line < loL || p.line > hiL) continue;
-    if (!byLine.has(p.line)) byLine.set(p.line, []);
-    byLine.get(p.line).push(p);
-  }
-  for (const [line, arr] of byLine){
-    arr.sort((x,y) => x.frame - y.frame);
-    const x0 = arr[0].x;                // the origin is where the line started
-    const pts = arr.map(p => {
-      const q = pooledOf(p, thr);
-      return {d: Math.abs(p.x - x0), t: tempOn(cal, curve, q.c), n: q.n,
-              sat: saturated(p, cal)};
-    });
-    pts.sort((x,y) => x.d - y.d);
-    out.set(line, pts);
-  }
-  return out;
-}
-
-// Distance along the line, not image x: the origin is where that line started,
-// so a bidirectional file's left-to-right lines run the same way on the plot as
-// its right-to-left ones instead of mirroring them.
-function tracesOf(g, cal, zone, em, thr, forceFirstRoom){
-  const loL = zone*19 + 1;
-  const out = [];
-  for (const [line, pts] of samplePoints(g, cal, zone, em, thr)){
-    const first = forceFirstRoom && line === loL;
-    const keep = first ? pts.map(p => ({...p, t: ROOM_C}))
-                       : pts.filter(p => p.t !== null && p.t !== undefined);
-    if (keep.length)
-      out.push({line, pts: keep, first, color: sampleBlue(line - loL)});
-  }
-  return out;
-}
-
-function plotTraces(ctx, cvs, traces, caption, empty){
-  const W = cvs.width, H = cvs.height;
-  ctx.clearRect(0,0,W,H);
-  ctx.fillStyle = "#101319"; ctx.fillRect(0,0,W,H);
-  const L = 62, R = 14, T = 16, B = 34;
-  const pw = W - L - R, ph = H - T - B;
-  ctx.strokeStyle = "#2a2e36"; ctx.lineWidth = 1;
-  ctx.strokeRect(L, T, pw, ph);
-  if (!traces.length){
-    ctx.fillStyle = "#5f6773"; ctx.font = "13px monospace";
-    ctx.fillText(empty || "nothing to show", L + 14, T + 30);
-    return;
-  }
-  const ds = traces.flatMap(t => t.pts.map(p => p.d));
-  const ts = traces.flatMap(t => t.pts.map(p => p.t));
-  const d0 = 0, d1 = Math.max(...ds) || 1;
-  let t0 = Math.min(...ts), t1 = Math.max(...ts);
-  if (t1 - t0 < 5){ t0 -= 2; t1 += 2; }
-  const px = v => L + (v - d0) / ((d1 - d0) || 1) * pw;
-  const py = v => T + ph - (v - t0) / ((t1 - t0) || 1) * ph;
-
-  ctx.font = "11px monospace";
-  for (let i = 0; i <= 4; i++){
-    const v = t0 + (t1 - t0) * i / 4, y = py(v);
-    ctx.strokeStyle = "#1c2028";
-    ctx.beginPath(); ctx.moveTo(L, y); ctx.lineTo(L+pw, y); ctx.stroke();
-    ctx.fillStyle = "#78808c"; ctx.fillText(v.toFixed(0), 8, y + 4);
-  }
-  for (let i = 0; i <= 5; i++){
-    const v = d0 + (d1 - d0) * i / 5, x = px(v);
-    ctx.strokeStyle = "#1c2028";
-    ctx.beginPath(); ctx.moveTo(x, T); ctx.lineTo(x, T+ph); ctx.stroke();
-    ctx.fillStyle = "#78808c"; ctx.fillText(v.toFixed(0), x - 12, T + ph + 16);
-  }
-  ctx.fillStyle = "#aab3c0"; ctx.font = "12px monospace";
-  ctx.fillText("distance along the line (px)", L + pw/2 - 80, H - 8);
-  ctx.save(); ctx.translate(14, T + ph/2 + 26); ctx.rotate(-Math.PI/2);
-  ctx.fillText("pre-heat °C", 0, 0); ctx.restore();
-
-  for (const tr of traces){
-    ctx.strokeStyle = tr.color || sampleBlue(0);
-    ctx.lineWidth = tr.first ? 2 : 1.2;
-    ctx.globalAlpha = tr.first ? 1 : 0.85;
-    ctx.beginPath();
-    tr.pts.forEach((p,i) => i ? ctx.lineTo(px(p.d), py(p.t)) : ctx.moveTo(px(p.d), py(p.t)));
-    ctx.stroke();
-  }
-  ctx.globalAlpha = 1;
-  ctx.fillStyle = "#78808c"; ctx.font = "11px monospace";
-  ctx.fillText(caption, L + 6, T + 12);
-}
-
-// The pair is always shown side by side: LT on the left, HT on the right, and
-// their hand-over below. Which of the two the open file happens to be only
-// decides which one came from `state.global` and which from its partner.
-function drawGlobal(){
-  const zone = +$("globalZone").value;
-  const thr = Math.min(Math.max(+$("globalMinValid").value, 0), 100);
-  const em = +$("globalEm").value;
-  const a = state.global, b = state.globalComp;
-  const pick = cfg => (a && a.config === cfg) ? a : ((b && b.config === cfg) ? b : null);
-  drawOneGlobal(ltctx, gpLT, pick("LT"), "LT", $("ltInfo"), zone, thr, em);
-  drawOneGlobal(htctx, gpHT, pick("HT"), "HT", $("htInfo"), zone, thr, em);
-  drawCombined();
-}
-
-function drawOneGlobal(ctx, cvs, g, cfg, info, zone, thr, em){
-  const cal = state.cals[cfg];
-  info.textContent = g ? g.master.split("_")[0]
-    : (state.data && state.data.config === cfg ? "not computed yet"
-       : "no " + cfg + " partner calculated");
-  const traces = (g && cal) ? tracesOf(g, cal, zone, em, thr, true) : [];
-  const rest = traces.filter(t => !t.first);
-  const pooled = rest.reduce((s,t) => s + t.pts.length, 0);
-  const nmean = pooled
-    ? rest.flatMap(t => t.pts.map(p => p.n)).reduce((s,v) => s+v, 0) / pooled : 0;
-  plotTraces(ctx, cvs, traces,
-    `${traces.length} lines · ${pooled} pooled points · `
-    + `${nmean.toFixed(1)} layers per point (of ${g ? g.n_layers : 0}) at ≥${thr}% valid · `
-    + `line ${zone*19+1} drawn at ${ROOM_C} °C (nothing precedes it)`,
-    g ? (cal ? "nothing readable in this sample" : "calibration not loaded")
-      : "not computed yet");
-}
-
-// HT reads the hot part of a line and LT the cool part, so each line runs on HT
-// from its start and switches to LT once HT has nothing left to give. The
-// switch is one-way: past it the line stays on LT.
-function drawCombined(){
-  const a = state.global, b = state.globalComp;
-  const zone = +$("globalZone").value;
-  const thr = Math.min(Math.max(+$("globalMinValid").value, 0), 100);
-  const em = +$("globalEm").value;
-  if (!a || !b){
-    $("combinedInfo").textContent = state.data && state.data.complement
-      ? `needs ${(state.data.complement || "").split("_")[0]} — run its global temperatures too`
-      : "no complementary file";
-    plotTraces(g2ctx, gp2, [], "",
-      a ? "the matching " + (a.config === "HT" ? "LT" : "HT")
-          + " set has not been calculated" : "not computed yet");
-    return;
-  }
-  const ht = a.config === "HT" ? a : b, lt = a.config === "HT" ? b : a;
-  const htCal = state.cals["HT"], ltCal = state.cals["LT"];
-  if (!htCal || !ltCal){
-    plotTraces(g2ctx, gp2, [], "", "calibration not loaded");
-    return;
-  }
-  const ltPer = samplePoints(lt, ltCal, zone, em, thr);
-  const htPer = samplePoints(ht, htCal, zone, em, thr);
-  const loL = zone*19 + 1;
-  const merged = [];
-  let nLT = 0, nHT = 0, nSat = 0, nBare = 0, satLines = 0;
-  const lines = [...new Set([...ltPer.keys(), ...htPer.keys()])].sort((x,y) => x-y);
-  for (const line of lines){
-    const lp = ltPer.get(line) || [], hp = htPer.get(line) || [];
-    let pts;
-    if (line === loL){
-      // the reference line: nothing preceded it, so it is flat at room
-      // temperature and there is nothing for HT to improve on
-      pts = lp.map(p => ({...p, t: ROOM_C}));
-    } else {
-      const kept = [];
-      let sawSat = false;
-      for (const p of lp){
-        if (p.sat){ sawSat = true; nSat++; continue; }   // off the top of the LT table
-        if (p.t !== null && p.t !== undefined){ kept.push(p); nLT++; }
-      }
-      // HT stands in only where LT saturated and HT itself clears the
-      // threshold. "Where LT saturated" is decided by the nearest LT point,
-      // since the two masters have their own tracks and do not share sample
-      // positions.
-      let used = 0;
-      for (const p of hp){
-        if (p.t === null || p.t === undefined) continue;
-        let near = null, bd = Infinity;
-        for (const q of lp){
-          const dd = Math.abs(q.d - p.d);
-          if (dd < bd){ bd = dd; near = q; }
-        }
-        if (!near || !near.sat) continue;
-        kept.push(p); nHT++; used++;
-      }
-      if (sawSat){ satLines++; if (!used) nBare++; }
-      kept.sort((x,y) => x.d - y.d);
-      pts = kept;
-    }
-    if (!pts.length) continue;
-    merged.push({line, pts, first: line === loL, color: sampleBlue(line - loL)});
-  }
-  $("combinedInfo").textContent =
-    `${ht.master.split("_")[0]} HT + ${lt.master.split("_")[0]} LT`;
-  plotTraces(g2ctx, gp2, merged,
-    `${merged.length} lines · ${nLT} LT points · ${nHT} HT points standing in `
-    + `where LT saturated (${nSat} saturated on ${satLines} lines`
-    + (nBare ? `, ${nBare} with no HT to use` : "") + `) · `
-    + `ε ${em} · ≥${thr}% valid`,
-    "nothing readable in this sample");
-}
-
-$("globalZone").onchange = drawGlobal;
-$("globalEm").addEventListener("input", drawGlobal);
-$("globalMinValid").addEventListener("input", drawGlobal);
-
-function showGlobal(d, reloaded){
-  state.global = d;
-  if (d.min_valid !== undefined && !d.legacy) $("globalMinValid").value = d.min_valid;
-  $("globalMinValid").disabled = !!d.legacy;
-  const skipped = (d.layers || []).filter(L => L.skipped);
-  $("globalInfo").innerHTML =
-    `${d.n_layers} layers · ${d.points.length} points · offset ${d.offset} fr`
-    + ` · ${d.width_px || 5} px box · ${d.config}`
-    + ((d.widths_px && d.widths_px.length > 1)
-        ? ` · <span class="hint">also saved at ${d.widths_px.filter(w => w !== (d.width_px || 5)).join(", ")} px</span>`
-        : "")
-    + (d.legacy
-        ? ` · <b style="color:#e0bb90">saved before the readings were kept — `
-          + `press the button to redo it before changing the threshold</b>` : "")
-    + (skipped.length
-        ? ` · <b style="color:#e0bb90">${skipped.length} layer${skipped.length>1?"s":""} left out</b>`
-          + ` <span style="color:#78808c">(${skipped.map(L => L.file.split("_")[0]).join(", ")}:`
-          + ` ${skipped[0].skipped})</span>`
-        : "")
-    + (reloaded
-        ? ` · <span style="color:#78808c">saved ${d.computed || "earlier"}</span>` : "")
-    + (d.stale
-        ? ` · <b style="color:#e0bb90">the master's track has changed since — press the button to redo it</b>`
-        : "")
-    + (d.saved === false ? ` · <b style="color:#ff4d5e">could not be saved</b>` : "");
-  $("globalPane").style.display = "";
-  $("globalPre").title =
-    "recompute and replace the saved result for this parameter set";
-  Promise.all([calFor("HT"), calFor("LT")]).then(() => drawGlobal());
-}
-
-// the matching file recorded with the other camera setting, if its global
-// temperatures have been calculated too
-async function loadComplement(){
-  state.globalComp = null;
-  const other = state.data && state.data.complement;
-  if (!other || !state.global) return;
-  await calFor(state.global.config);
-  await calFor(state.global.config === "HT" ? "LT" : "HT");
-  const d = await api("/api/globalpreheat?file=" + encodeURIComponent(other)
-                      + "&width_px=" + (+$("preW").value || 5));
-  if (d && !d.error && d.available !== false && d.points) state.globalComp = d;
-  drawGlobal();
-}
-
-// a master that has been done before shows its result straight away
-async function loadSavedGlobal(){
-  state.global = null; state.globalComp = null;
-  $("globalPane").style.display = "none";
-  if (state.dir !== "master" || !state.data || !state.data.config) return;
-  const d = await api("/api/globalpreheat?width_px="
-                      + (+$("preW").value || 5));
-  if (!d || d.available === false || d.error) return;   // nothing saved yet
-  $("globalEm").value = +$("emis").value;
-  showGlobal(d, true);
-  loadComplement();
-}
-
-$("globalPre").onclick = async () => {
-  if (!state.data) return;
-  const b = $("globalPre"), was = b.textContent;
-  const again = !!state.global;
-  b.disabled = true; b.textContent = "reading every layer…";
-  $("globalInfo").textContent = again
-    ? "recomputing — this replaces the saved result"
-    : "this reads the whole parameter set — a few minutes";
-  $("globalPane").style.display = "";
-  try {
-    const d = await api("/api/globalpreheat",
-                        {offset: +$("preOff").value,
-                         width_px: +$("preW").value || 5});
-    if (d.error){ $("globalInfo").textContent = d.error; state.global = null; drawGlobal(); return; }
-    $("globalEm").value = +$("emis").value;
-    showGlobal(d, false);
-    loadComplement();
-  } finally { b.disabled = false; b.textContent = was; }
-};
-
-// ---------- melt pool area ----------
 // Counted on the raw frames server-side: the temperature is turned into a
 // count threshold once and the stack is compared against it, so this measures
 // the image and changes nothing about the tracking.
-let preTimer = null;
-// The square sits at the tracked position of frame n but is read from frame
-// n-offset, while the laser is still that far away. Counting is done on the
-// server against the raw stack; nothing here touches the tracking.
-async function loadPreheat(){
-  state.pre = null;
-  if (!state.data || !state.data.config){ drawPlot(); return; }
-  const gen = state.gen;
-  const d = await api("/api/preheat?em=" + (+$("emis").value)
-                      + "&offset=" + (+$("preOff").value)
-                      + "&width_px=" + (+$("preW").value || 5));
-  if (gen !== state.gen) return;
-  state.pre = d.error ? {error: d.error} : d;
-  drawPlot(); drawOverlay();
-}
-function queuePreheat(){ clearTimeout(preTimer); preTimer = setTimeout(loadPreheat, 300); }
 
-function updatePreNote(){
-  const d = state.data;
-  if (!d || !d.condition || !d.preheat_offset){ $("preNote").textContent = ""; return; }
-  const def = d.preheat_offset, cur = +$("preOff").value;
-  $("preNote").className = cur === def ? "" : "custom";
-  // the unidirectional offsets were measured; HT bidirectional was set by hand
-  const how = /HT bidi/.test(d.condition) ? "set" : "measured";
-  $("preNote").textContent = `${d.condition} → ${def} fr default`
-    + (cur === def ? ` (${how})` : `, now ${cur}`);
-}
-$("preOff").addEventListener("input", () => { updatePreNote(); queuePreheat(); });
-
-// Nudged to the nearest odd value rather than rejected: the step is 2, so the
-// spinner can only land on odd numbers, but typing can still produce an even
-// one and the server refuses those. Snapping is kinder than an error.
-const PX_UM = 42;                       // camera pixel on the sample, approx
-function preWidth(){
-  let w = Math.round(+$("preW").value || 5);
-  if (w < 1) w = 1;
-  if (w > 41) w = 41;
-  if (w % 2 === 0) w += 1;
-  return w;
-}
-function showPreW(){
-  const w = preWidth();
-  $("preWum").textContent = `≈ ${w * PX_UM} µm at ${PX_UM} µm/px`;
-}
-$("preW").addEventListener("input", showPreW);
-$("preW").addEventListener("change", () => {
-  const w = preWidth();
-  if (+$("preW").value !== w) $("preW").value = w;
-  showPreW();
-  queuePreheat();
-  // a saved set for this width may exist already; show it rather than leaving
-  // the pane describing the previous width
-  if (state.global) loadSavedGlobal();
-});
-showPreW();
-$("showPre").addEventListener("change", () => drawOverlay());
-
-let meltTimer = null;
-async function loadMelt(){
-  state.melt = null;
-  if (!state.data || !state.data.config){ drawPlot(); return; }
-  const q = "?em=" + (+$("emis").value) + "&temp=" + (+$("meltT").value);
-  const gen = state.gen;
-  const d = await api("/api/meltarea" + q);
-  if (gen !== state.gen) return;            // a different file was loaded
-  state.melt = d.error ? {error: d.error} : d;
-  drawPlot();
-}
-function queueMelt(){
-  clearTimeout(meltTimer);
-  meltTimer = setTimeout(loadMelt, 350);    // the sweep costs a pass over the stack
-}
-$("meltT").addEventListener("input", queueMelt);
 
 // ---------- scan-line plot ----------
 // successive lines are adjacent on the sample, so step the hue by the golden
@@ -1659,12 +1076,6 @@ function updateInfo(){
     (d.on[z] ? `laser ON` : `laser off`) + lnTxt + `\n` +
     `front: x=${p?c(p.x):"–"}  y=${p?c(p.y):"–"}   ` +
     `centroid: (${c(d.cx[z])}, ${c(d.cy[z])})   peak=${fmtIntensity(d.peak[z])}   area=${c(d.area[z],0)}` +
-    (state.melt && state.melt.area
-      ? `   ${state.melt.mode === "saturated" ? "saturated" : "melt"}=${state.melt.area[z]} px` : "") +
-    (state.pre && state.pre.temp && state.pre.temp[z] !== null && state.pre.temp[z] !== undefined
-      ? `   pre=${state.pre.temp[z].toFixed(0)} °C (${state.pre.valid[z]}% valid, ${state.pre.offset} fr back)`
-      : (state.pre && state.pre.counts && state.pre.counts[z] !== null && state.pre.counts[z] !== undefined
-          ? `   pre=${state.pre.counts[z].toFixed(0)} cts (off table)` : "")) +
     rawTxt + `\n` +
     (flagHtml || `<span style="color:#5a8f6a">no flags</span>`);
 }
@@ -1753,12 +1164,6 @@ async function impose(clear){
 $("impose").onclick = () => impose(false);
 $("unimpose").onclick = () => impose(true);
 
-$("export").onclick = () => {
-  if (!state.file) return;
-  // the temperature column is only meaningful with an emissivity attached
-  window.location = "/api/export" + (inTemp() ? "?em=" + (+$("emis").value) : "");
-};
-$("exportLines").onclick = () => { if (state.file) window.location = "/api/export_lines"; };
 $("resetC").onclick = () => {
   if (state.meta){
     $("vmin").value = Math.floor(state.meta.bg*0.9);
