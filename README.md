@@ -26,10 +26,10 @@ shipped tables and need no recordings at all.
 
 | | |
 |---|---|
-| `apps/tracker` | Opens a recording frame by frame and tracks the melt pool front in it, with the track correctable by hand. This is where the measured positions come from. Its module also carries the pre-heat read-out the scripts in `analysis/` import. |
+| `apps/tracker` | Opens a recording frame by frame and tracks the melt pool front in it, with the track correctable by hand. This is where the measured positions come from. |
 | `apps/sim_viewer` | Opens a simulation and draws its top surface as a camera-like frame, so a run can be read the same way a recording is. |
 | `apps/ats_viewer` | Opens the raw FLIR `.ats` sequences, with a standalone `atsfile.py` to import from your own code. |
-| `analysis/` | The scripts that produce the published numbers — the read-out lead study, the window-width study, the simulation exports. |
+| `analysis/` | The scripts that produce the published numbers — `preheat.py`, the read-out itself, then the read-out lead study, the window-width study and the simulation exports. |
 | `calibration/` | The two count-to-temperature tables and what is known about them. |
 | `data/` | The hand-corrected tracking, the preheating results at ten window widths, and the derived tables. |
 | `results/figures_15/` | A self-contained bundle that regenerates Figure 15 and the read-out lead tables, with the data behind them as flat CSV. |

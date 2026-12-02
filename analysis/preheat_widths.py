@@ -46,6 +46,7 @@ ARGS = sys.argv[1:]
 sys.argv = sys.argv[:1]
 
 import app
+import preheat
 import preheat_boxes as pb
 
 PX_UM = 42.0              # camera pixel on the sample, as instructed
@@ -127,7 +128,7 @@ def result_for(d, half):
                        "obs": obs[i]})
     used = [L for L in layers if not L.get("skipped")]
     return {"master": master, "offset": d["meta"]["offset"], "config": cfg,
-            "layers": layers, "min_valid": app.GLOBAL_VALID, "points": points,
+            "layers": layers, "min_valid": preheat.GLOBAL_VALID, "points": points,
             "n_layers": len(used), "n_skipped": len(layers) - len(used),
             "half": half, "width_px": 2 * half + 1,
             "format": 2, "stamp": d["meta"]["stamp"],
@@ -217,11 +218,11 @@ def main():
         d = load_cache(m)
         line = []
         for w in widths:
-            if w == 2 * app.PREHEAT_HALF + 1:
+            if w == 2 * preheat.PREHEAT_HALF + 1:
                 line.append("5 px kept")
                 continue
             r = result_for(d, (w - 1) // 2)
-            p = app.global_path(m, (w - 1) // 2)
+            p = preheat.global_path(m, (w - 1) // 2)
             with open(p, "w") as fh:
                 json.dump(r, fh)
             n = sum(len(q["obs"]) for q in r["points"])

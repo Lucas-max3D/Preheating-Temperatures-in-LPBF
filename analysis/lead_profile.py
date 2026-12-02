@@ -31,6 +31,7 @@ sys.path.insert(0, TRK)
 sys.argv = sys.argv[:1]
 
 import app                                                    # noqa: E402
+import preheat                                                # noqa: E402
 import preheat_boxes as pb                                    # noqa: E402
 import preheat_lead as pl                                     # noqa: E402
 
@@ -60,8 +61,8 @@ def collect():
             for i in base:
                 if not (lo_l <= int(d["line"][i]) <= hi_l) or i not in plus:
                     continue
-                ok = {l for l, (_, v) in base[i].items() if v >= app.GLOBAL_VALID} & \
-                     {l for l, (_, v) in plus[i].items() if v >= app.GLOBAL_VALID}
+                ok = {l for l, (_, v) in base[i].items() if v >= preheat.GLOBAL_VALID} & \
+                     {l for l, (_, v) in plus[i].items() if v >= preheat.GLOBAL_VALID}
                 if not ok:
                     continue
                 a = pl.pooled(base[i], ok, cfg)

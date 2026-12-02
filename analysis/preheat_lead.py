@@ -48,6 +48,12 @@ median. Both leads are read over the same layers of the same points, so what com
 a paired difference and nothing else moves.
 """
 
+import os as _os
+import sys as _sys
+_sys.path.insert(0, _os.path.abspath(_os.path.join(
+    _os.path.dirname(_os.path.abspath(__file__)), "..")))
+import lpbf_paths
+
 import json
 import os
 import sys
@@ -60,6 +66,7 @@ ARGS = sys.argv[1:]
 sys.argv = sys.argv[:1]
 
 import app
+import preheat
 import preheat_boxes as pb
 
 PX_UM = 42.0
@@ -213,7 +220,7 @@ def main():
                 f = fa.get(i, -1.0)
                 if not (CENTRAL[0] <= f <= CENTRAL[1]):
                     continue
-                ok0 = {l for l, (_, v) in base[i].items() if v >= app.GLOBAL_VALID}
+                ok0 = {l for l, (_, v) in base[i].items() if v >= preheat.GLOBAL_VALID}
                 if not ok0:
                     continue
                 n_pts += 1
@@ -221,7 +228,7 @@ def main():
                     if i not in got[sh]:
                         continue
                     ok1 = {l for l, (_, v) in got[sh][i].items()
-                           if v >= app.GLOBAL_VALID}
+                           if v >= preheat.GLOBAL_VALID}
                     both = ok0 & ok1
                     if not both:
                         continue

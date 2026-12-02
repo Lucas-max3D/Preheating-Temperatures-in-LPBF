@@ -6,7 +6,7 @@
 
 Why this exists
 ---------------
-`app.global_preheat` reads one box width per pass, and a pass pulls the whole
+`preheat.global_preheat` reads one box width per pass, and a pass pulls the whole
 parameter set off disk - ten 1 GB stacks per master, nine of them on the group
 share. Asking for a second width would read all of it again, so comparing the
 measurement against a simulated region of matched size would cost hours of I/O
@@ -48,6 +48,7 @@ ARGS = sys.argv[1:]
 sys.argv = sys.argv[:1]
 
 import app
+import preheat
 import tracker
 
 BOX_HALF = 12
@@ -177,7 +178,7 @@ def build(master, offset, local_only=False):
             if fname == master:
                 dt, dx, dy = 0.0, 0.0, 0.0
             else:
-                fit = app._align_to_master(arr, mpts, manc, nz, fname)
+                fit = preheat._align_to_master(arr, mpts, manc, nz, fname)
                 if fit is None:
                     dts.append(np.nan)
                     dxs.append(np.nan)
