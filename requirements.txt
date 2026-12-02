@@ -1,0 +1,7 @@
+# Pinned loosely: any recent version of each works.
+flask>=2.0
+numpy>=1.22
+scipy>=1.8
+h5py>=3.6
+pillow>=9.0
+matplotlib>=3.5

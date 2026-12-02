@@ -1,0 +1,7 @@
+{
+ "width_px": 5,
+ "px_um": 42,
+ "roi_um_approx": 210,
+ "note": "Pre-heat box width the measured means in measured_grid.json were computed over, in camera pixels. The tracker writes one result file per width (5 px keeps the plain .globalpreheat.json name, others are tagged .w11.json and so on), so a grid regenerated from a different width is a different measurement. Kept beside the grid rather than inside it because every consumer iterates the grid's keys as '<lines>|<emissivity>' settings and a metadata key would be parsed as one.",
+ "stamped": "2026-11-06"
+}

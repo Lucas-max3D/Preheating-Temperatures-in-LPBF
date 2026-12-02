@@ -1,0 +1,38 @@
+cff-version: 1.2.0
+title: "Preheating Temperatures in LPBF — code and derived data"
+message: >-
+  If you use this software or the data in it, please cite the paper below.
+type: software
+authors:
+  # TODO complete the author list and add ORCIDs before publishing the repository.
+  - family-names: Schlenger
+    given-names: Lucas
+    affiliation: "Laboratory of Thermomechanical Metallurgy (LMTM), EPFL"
+license: MIT
+repository-code: "https://github.com/Lucas-max3D/Preheating-Temperatures-in-LPBF"
+abstract: >-
+  Four web applications and the analysis scripts behind "Unveiling Preheating
+  Temperatures during LPBF": spot tracking of high-speed infrared recordings of
+  laser powder bed fusion, pre-heat temperature read-out ahead of the laser,
+  comparison against Abaqus simulations of the same builds, and the
+  hand-corrected tracking and derived tables for all six process parameter
+  combinations.
+keywords:
+  - laser powder bed fusion
+  - additive manufacturing
+  - infrared thermography
+  - preheating temperature
+  - hatch return time
+references:
+  - type: article
+    title: "Unveiling Preheating Temperatures during LPBF"
+    authors:
+      - family-names: Schlenger
+        given-names: Lucas
+    # TODO journal, year, volume, pages and DOI once published.
+  - type: dataset
+    title: "Preheating temperatures during LPBF: infrared recordings and simulation"
+    authors:
+      - family-names: Schlenger
+        given-names: Lucas
+    # TODO the Zenodo DOI, once minted.

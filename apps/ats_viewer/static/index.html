@@ -1,0 +1,786 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>FLIR ATS Viewer</title>
+<style>
+  :root { color-scheme: dark; }
+  * { box-sizing: border-box; }
+  body { margin:0; font:13px/1.4 -apple-system, "Segoe UI", sans-serif;
+         background:#14161a; color:#d8dbe0; display:flex; height:100vh; overflow:hidden; }
+
+  /* ---- sidebar ---- */
+  #sidebar { width:290px; min-width:290px; background:#1b1e24; border-right:1px solid #2a2e36;
+             padding:10px; display:flex; flex-direction:column; gap:8px; overflow:hidden; }
+  #sidebar h1 { font-size:15px; margin:2px 0; color:#fff; }
+  .dirline { font-size:10px; color:#5f6773; word-break:break-all; }
+  .paneHead { font-size:10px; text-transform:uppercase; letter-spacing:.6px; color:#78808c;
+              padding-bottom:5px; border-bottom:1px solid #2a2e36; display:flex;
+              justify-content:space-between; align-items:baseline; }
+  .paneHead .count { color:#5f6773; letter-spacing:0; text-transform:none; }
+  #search { width:100%; background:#12141a; color:#d8dbe0; border:1px solid #3a4150;
+            border-radius:5px; padding:5px 7px; font-size:12px; }
+  .chips { display:flex; flex-wrap:wrap; gap:4px; }
+  .chip { font-size:10px; padding:2px 7px; border-radius:10px; cursor:pointer;
+          border:1px solid #3a4150; background:#22262e; color:#8a919c; user-select:none; }
+  .chip.on { background:#2b3242; border-color:#4a6cd4; color:#cfd8ea; }
+  #list { flex:1; min-height:0; overflow-y:auto; }
+  .file { padding:6px 8px; border-radius:6px; cursor:pointer; margin-bottom:3px;
+          border:1px solid transparent; }
+  .file:hover { background:#242832; }
+  .file.active { background:#2b3242; border-color:#4a6cd4; }
+  .file .fn { font-size:11.5px; word-break:break-all; }
+  .file.err .fn { color:#ff8f9a; }
+  .tag { display:inline-block; font-size:9.5px; padding:1px 5px; border-radius:3px;
+         background:#333a46; margin:3px 3px 0 0; color:#aab3c0; }
+  .tag.uni  { background:#2d4a2d; color:#9fd89f; }
+  .tag.bidi { background:#4a3a2d; color:#e0bb90; }
+  .tag.HT   { background:#4a2d2d; color:#e09090; }
+  .tag.LT   { background:#2d3d4a; color:#90c4e0; }
+  .tag.mem  { background:#44406a; color:#c0baf5; }
+  .tag.warn { background:#5a3a12; color:#ffcf8a; }
+
+  /* ---- main ---- */
+  #main { flex:1; display:flex; flex-direction:column; min-width:0; overflow:hidden; }
+  #bar { display:flex; gap:10px; align-items:center; flex-wrap:wrap;
+         padding:8px 12px; border-bottom:1px solid #2a2e36; background:#181b21; }
+  .grp { display:flex; gap:6px; align-items:center; background:#1b1e24;
+         padding:4px 8px; border-radius:7px; }
+  .grp > label { font-size:11px; color:#78808c; }
+  button { background:#2b303a; color:#d8dbe0; border:1px solid #3a4150; border-radius:5px;
+           padding:4px 10px; cursor:pointer; font-size:12px; }
+  button:hover:not(:disabled) { background:#353c49; }
+  button:disabled { opacity:.4; cursor:default; }
+  button.primary { background:#3252c0; border-color:#3f63e0; color:#fff; }
+  button.primary:hover:not(:disabled) { background:#3b5cd4; }
+  button.on { background:#3252c0; border-color:#3f63e0; color:#fff; }
+  select, input[type=number] { background:#12141a; color:#d8dbe0; border:1px solid #3a4150;
+                               border-radius:4px; padding:3px 5px; font-size:12px; }
+  input[type=number] { width:74px; }
+  input[type=range] { accent-color:#4a6cd4; }
+
+  #stage { flex:1; overflow-y:auto; padding:12px; display:flex; flex-direction:column; gap:10px; }
+  #imgwrap { position:relative; background:#0d0f13; border:1px solid #2a2e36; border-radius:6px;
+             padding:8px; display:flex; gap:12px; align-items:flex-start; flex-wrap:wrap; }
+  #cvbox { flex:1 1 520px; min-width:320px; position:relative; }
+  canvas.img { image-rendering:pixelated; display:block; width:100%; height:auto;
+               border:1px solid #2a2e36; border-radius:4px; cursor:crosshair; background:#000; }
+  #cbar { width:100%; height:14px; display:block; margin-top:6px; border:1px solid #2a2e36;
+          border-radius:3px; }
+  .scaleline { display:flex; justify-content:space-between; font-size:10px; color:#78808c;
+               margin-top:2px; }
+  #readout { position:absolute; top:6px; left:6px; background:rgba(10,12,16,.82); padding:3px 7px;
+             border-radius:4px; font:11px/1.3 ui-monospace, Consolas, monospace; color:#cfd8ea;
+             pointer-events:none; }
+  .plotbox { background:#0d0f13; border:1px solid #2a2e36; border-radius:6px; padding:8px; }
+  .plotlabel { font-size:11px; color:#78808c; margin-bottom:4px; display:flex; gap:12px;
+               align-items:baseline; flex-wrap:wrap; }
+  .plotlabel b { color:#aab3c0; font-weight:600; }
+  canvas.plot { display:block; width:100%; height:130px; cursor:crosshair; }
+  #frameline { display:flex; gap:10px; align-items:center; }
+  #frameline input[type=range] { flex:1; }
+  #fnum { font:12px ui-monospace, Consolas, monospace; color:#cfd8ea; min-width:150px; }
+  #loadbar { height:4px; background:#2a2e36; border-radius:2px; overflow:hidden; }
+  #loadbar > div { height:100%; background:#4a6cd4; width:0%; transition:width .2s; }
+  .hint { color:#5f6773; font-size:11px; }
+  .err { color:#ff6b78; }
+
+  /* ---- metadata ---- */
+  #meta { width:330px; min-width:330px; background:#1b1e24; border-left:1px solid #2a2e36;
+          overflow-y:auto; padding:10px; }
+  #meta h2 { font-size:10px; text-transform:uppercase; letter-spacing:.6px; color:#78808c;
+             margin:14px 0 6px; padding-bottom:4px; border-bottom:1px solid #2a2e36; }
+  #meta h2:first-child { margin-top:0; }
+  table.kv { width:100%; border-collapse:collapse; }
+  table.kv td { padding:2px 0; vertical-align:top; font-size:11.5px; }
+  table.kv td:first-child { color:#78808c; width:47%; padding-right:8px; }
+  table.kv td:last-child { color:#d8dbe0; word-break:break-word;
+                           font-family:ui-monospace, Consolas, monospace; }
+  table.grid { width:100%; border-collapse:collapse; font-size:11px; }
+  table.grid th { color:#78808c; font-weight:500; text-align:left; padding:3px 4px;
+                  border-bottom:1px solid #2a2e36; }
+  table.grid td { padding:3px 4px; border-bottom:1px solid #23272f;
+                  font-family:ui-monospace, Consolas, monospace; }
+  table.grid tr.act td { background:#232b3a; color:#cfd8ea; }
+  .ok { color:#7fd18f; } .bad { color:#ff8f9a; } .warnc { color:#ffcf8a; }
+  .note { font-size:10.5px; color:#5f6773; margin-top:6px; line-height:1.45; }
+  .btnrow { display:flex; flex-wrap:wrap; gap:5px; margin-top:8px; }
+  .btnrow button { font-size:11px; padding:3px 8px; }
+</style>
+</head>
+<body>
+
+<div id="sidebar">
+  <h1>FLIR ATS Viewer</h1>
+  <div class="dirline" id="dirline">…</div>
+  <input id="search" placeholder="filter by name…" autocomplete="off">
+  <div class="chips" id="chips"></div>
+  <div class="paneHead"><span>Sequences</span><span class="count" id="fcount"></span></div>
+  <div id="list"></div>
+  <div class="btnrow">
+    <button onclick="rescan()">Rescan</button>
+    <button onclick="location='/api/export/metadata.csv'">Metadata CSV</button>
+  </div>
+</div>
+
+<div id="main">
+  <div id="bar">
+    <div class="grp">
+      <button id="playBtn" class="primary" onclick="togglePlay()" disabled>▶ Play</button>
+      <button onclick="step(-1)" disabled class="stepb">◀</button>
+      <button onclick="step(1)" disabled class="stepb">▶</button>
+      <label>rate</label>
+      <select id="playFps" onchange="restartPlay()">
+        <option value="10">10 fps</option>
+        <option value="20" selected>20 fps</option>
+        <option value="30">30 fps</option>
+        <option value="60">60 fps</option>
+      </select>
+      <label>step</label>
+      <select id="playStep" onchange="restartPlay()">
+        <option value="1">1</option><option value="2">2</option>
+        <option value="5" selected>5</option><option value="10">10</option>
+        <option value="25">25</option>
+      </select>
+    </div>
+    <div class="grp">
+      <label>view</label>
+      <select id="viewSel" onchange="onViewChange()">
+        <option value="frame">frame</option>
+        <option value="max">max projection</option>
+        <option value="mean">mean projection</option>
+        <option value="std">std projection</option>
+        <option value="range">range projection</option>
+      </select>
+    </div>
+    <div class="grp">
+      <label>colour</label>
+      <select id="cmapSel" onchange="draw()"></select>
+    </div>
+    <div class="grp">
+      <label>window</label>
+      <input type="number" id="loIn" oninput="onWindow()">
+      <input type="number" id="hiIn" oninput="onWindow()">
+      <button onclick="autoWindow('stack')">auto</button>
+      <button onclick="autoWindow('frame')">frame</button>
+      <button onclick="autoWindow('full')">full</button>
+      <label title="rescale on every frame — the plate is cold for most of a run"
+        ><input type="checkbox" id="trackWin" onchange="showFrame(S.frame)"> track</label>
+    </div>
+    <div class="grp">
+      <button onclick="dlFrame()">PNG</button>
+      <button onclick="dlFrameCsv()">Frame CSV</button>
+      <button onclick="dlTrace()">Trace CSV</button>
+    </div>
+  </div>
+
+  <div id="stage">
+    <div id="loadbar"><div></div></div>
+    <div id="status" class="hint">Pick a sequence on the left.</div>
+
+    <div id="imgwrap" style="display:none">
+      <div id="cvbox">
+        <canvas id="cv" class="img"></canvas>
+        <div id="readout">–</div>
+        <canvas id="cbar"></canvas>
+        <div class="scaleline"><span id="cbLo"></span><span id="cbUnit">counts (raw DL)</span><span id="cbHi"></span></div>
+      </div>
+      <div style="flex:1 1 320px; min-width:280px">
+        <div class="plotlabel"><b>Line cut</b><span class="hint">row through the cursor</span></div>
+        <canvas id="cut" class="plot"></canvas>
+        <div class="plotlabel" style="margin-top:8px"><b>Pixel history</b>
+          <span class="hint">click the image to pin a pixel</span></div>
+        <canvas id="pix" class="plot"></canvas>
+      </div>
+    </div>
+
+    <div id="frameline" style="display:none">
+      <span id="fnum"></span>
+      <input type="range" id="slider" min="0" max="0" value="0" oninput="onSlider()">
+    </div>
+
+    <div class="plotbox" id="tracebox" style="display:none">
+      <div class="plotlabel"><b>Per-frame counts</b>
+        <span><span style="color:#e8894a">■</span> max</span>
+        <span><span style="color:#5f9fe0">■</span> mean</span>
+        <span class="hint">click to jump · shaded bands are acquisition gaps</span></div>
+      <canvas id="trace" class="plot" style="height:150px"></canvas>
+    </div>
+  </div>
+</div>
+
+<div id="meta"><div class="hint">No sequence selected.</div></div>
+
+<script>
+// ---------------------------------------------------------------- state ----
+const S = {
+  files: [], filtered: [], sel: null, meta: null,
+  state: null, luts: {}, lut: null,
+  frame: 0, lo: 0, hi: 1, view: 'frame',
+  data: null, dataW: 0, dataH: 0,
+  cache: new Map(), inflight: new Map(),
+  playing: false, timer: null, poll: null,
+  trace: null, pinned: null, cursor: null,
+  filters: new Set(), req: 0,
+};
+const $ = id => document.getElementById(id);
+const fmt = (v, d = 2) => (v === null || v === undefined || v === '') ? '–'
+  : (typeof v === 'number' ? (Number.isInteger(v) ? v.toLocaleString()
+     : v.toFixed(d)) : String(v));
+
+// ------------------------------------------------------------ file list ----
+async function loadFiles() {
+  const r = await (await fetch('/api/files')).json();
+  $('dirline').textContent = r.dir;
+  S.files = r.files || [];
+  if (!$('cmapSel').options.length) {
+    $('cmapSel').innerHTML = r.cmaps.map(c =>
+      `<option ${c === r.default_cmap ? 'selected' : ''}>${c}</option>`).join('');
+  }
+  buildChips();
+  renderList();
+  $('fcount').textContent = r.building
+    ? `indexing ${r.done}/${r.total}…` : `${S.files.length} files`;
+  if (r.building) setTimeout(loadFiles, 700);
+  else if (r.error) $('fcount').innerHTML = `<span class="err">${r.error}</span>`;
+}
+
+function buildChips() {
+  if ($('chips').children.length) return;
+  const vals = k => [...new Set(S.files.map(f => (f.name_fields || {})[k])
+                                       .filter(v => v !== null && v !== undefined))].sort();
+  const groups = [['range_tag', vals('range_tag')], ['scan', vals('scan')],
+                  ['set', vals('set')], ['speed_mm_s', vals('speed_mm_s')]];
+  const html = [];
+  for (const [key, list] of groups)
+    for (const v of list)
+      html.push(`<span class="chip" data-k="${key}" data-v="${v}">${v}${key === 'speed_mm_s' ? ' mm/s' : ''}</span>`);
+  $('chips').innerHTML = html.join('');
+  $('chips').onclick = e => {
+    const c = e.target.closest('.chip'); if (!c) return;
+    const key = c.dataset.k + '=' + c.dataset.v;
+    S.filters.has(key) ? S.filters.delete(key) : S.filters.add(key);
+    c.classList.toggle('on');
+    renderList();
+  };
+}
+
+function renderList() {
+  const q = $('search').value.toLowerCase();
+  const byKey = {};
+  for (const f of S.filters) {
+    const [k, v] = f.split('=');
+    (byKey[k] = byKey[k] || []).push(v);
+  }
+  S.filtered = S.files.filter(f => {
+    if (q && !f.file.toLowerCase().includes(q)) return false;
+    const nf = f.name_fields || {};
+    for (const k in byKey)
+      if (!byKey[k].includes(String(nf[k]))) return false;
+    return true;
+  });
+  $('list').innerHTML = S.filtered.map(f => {
+    const nf = f.name_fields || {};
+    const tags = [];
+    if (nf.range_tag) tags.push(`<span class="tag ${nf.range_tag}">${nf.range_tag}</span>`);
+    if (nf.scan) tags.push(`<span class="tag ${nf.scan}">${nf.scan}</span>`);
+    if (nf.layer) tags.push(`<span class="tag">L${nf.layer}</span>`);
+    if (nf.speed_mm_s) tags.push(`<span class="tag">${nf.speed_mm_s} mm/s</span>`);
+    if (f.range_tag_matches_preset === false)
+      tags.push(`<span class="tag warn">tag ≠ preset</span>`);
+    return `<div class="file ${f.file === S.sel ? 'active' : ''} ${f.error ? 'err' : ''}"
+                 data-f="${encodeURIComponent(f.file)}">
+              <div class="fn">${f.file}</div><div>${tags.join('')}</div></div>`;
+  }).join('') || '<div class="hint" style="padding:6px 2px">Nothing matches.</div>';
+  $('list').onclick = e => {
+    const d = e.target.closest('.file'); if (!d) return;
+    select(decodeURIComponent(d.dataset.f));
+  };
+  if (!$('fcount').textContent.includes('indexing'))
+    $('fcount').textContent = `${S.filtered.length} / ${S.files.length}`;
+}
+$('search').oninput = renderList;
+
+async function rescan() {
+  await fetch('/api/rescan', { method: 'POST' });
+  $('chips').innerHTML = ''; S.filters.clear();
+  loadFiles();
+}
+
+// ------------------------------------------------------------- selection ---
+async function select(name) {
+  stopPlay();
+  clearInterval(S.poll);
+  S.sel = name; S.frame = 0; S.pinned = null; S.trace = null;
+  S.cache.clear(); S.inflight.clear(); S.data = null;
+  renderList();
+  $('imgwrap').style.display = 'none';
+  $('frameline').style.display = 'none';
+  $('tracebox').style.display = 'none';
+  $('status').textContent = 'Reading header…';
+  $('status').className = 'hint';
+
+  S.meta = await (await fetch('/api/meta?file=' + encodeURIComponent(name))).json();
+  renderMeta();
+  if (S.meta.error) { $('status').innerHTML = `<span class="err">${S.meta.error}</span>`; return; }
+
+  await fetch('/api/open', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+                             body: JSON.stringify({ file: name }) });
+  $('status').textContent = 'Loading sequence into memory…';
+  S.poll = setInterval(pollState, 350);
+  pollState();
+}
+
+async function pollState() {
+  if (!S.sel) return;
+  const r = await (await fetch('/api/state?file=' + encodeURIComponent(S.sel))).json();
+  $('loadbar').firstElementChild.style.width = (r.pct || 0) + '%';
+  if (r.state === 'error') {
+    clearInterval(S.poll);
+    $('status').innerHTML = `<span class="err">${r.error}</span>`;
+    return;
+  }
+  if (r.state !== 'ready') {
+    $('status').textContent = `Loading sequence into memory… ${Math.round(r.pct || 0)}%`;
+    return;
+  }
+  clearInterval(S.poll);
+  $('loadbar').firstElementChild.style.width = '0%';
+  S.state = r;
+  S.lo = r.auto.lo; S.hi = r.auto.hi;
+  $('loIn').value = Math.round(S.lo); $('hiIn').value = Math.round(S.hi);
+  $('slider').max = r.n_frames - 1;
+  S.frame = r.peak_frame || 0;
+  $('slider').value = S.frame;
+  $('status').style.display = 'none';
+  $('imgwrap').style.display = 'flex';
+  $('frameline').style.display = 'flex';
+  $('tracebox').style.display = 'block';
+  document.querySelectorAll('.stepb, #playBtn').forEach(b => b.disabled = false);
+  loadTrace();
+  showFrame(S.frame);
+  fetch('/api/meta?file=' + encodeURIComponent(S.sel))
+    .then(x => x.json()).then(m => { S.meta = m; renderMeta(); });
+}
+
+// -------------------------------------------------------------- pixels -----
+async function fetchBin(url) {
+  if (S.cache.has(url)) return S.cache.get(url);
+  if (S.inflight.has(url)) return S.inflight.get(url);
+  const p = fetch(url).then(async res => {
+    if (!res.ok) throw new Error((await res.json()).error || res.statusText);
+    const dtype = res.headers.get('X-Dtype');
+    const [h, w] = res.headers.get('X-Shape').split(',').map(Number);
+    const buf = await res.arrayBuffer();
+    const arr = dtype === 'float32' ? new Float32Array(buf) : new Uint16Array(buf);
+    const out = { arr, w, h };
+    if (S.cache.size > 700) S.cache.delete(S.cache.keys().next().value);
+    S.cache.set(url, out);
+    S.inflight.delete(url);
+    return out;
+  });
+  S.inflight.set(url, p);
+  return p;
+}
+
+const frameUrl = i => `/api/frame.bin?file=${encodeURIComponent(S.sel)}&i=${i}`;
+
+async function showFrame(i) {
+  if (!S.state) return;
+  i = Math.max(0, Math.min(S.state.n_frames - 1, i));
+  S.frame = i;
+  $('slider').value = i;
+  const url = S.view === 'frame' ? frameUrl(i)
+    : `/api/proj.bin?file=${encodeURIComponent(S.sel)}&kind=${S.view}`;
+  const ticket = ++S.req;
+  try {
+    const d = await fetchBin(url);
+    if (ticket !== S.req) return;          // a newer request overtook this one
+    S.data = d.arr; S.dataW = d.w; S.dataH = d.h;
+  } catch (e) {
+    $('status').style.display = '';
+    $('status').innerHTML = `<span class="err">${e.message}</span>`;
+    return;
+  }
+  if ($('trackWin').checked) autoWindow('frame'); else draw();
+  updateFnum();
+  if (S.view === 'frame') prefetch(i);
+}
+
+function prefetch(i) {
+  const st = +$('playStep').value;
+  for (let k = 1; k <= 8; k++) {
+    const j = i + k * st;
+    if (j < S.state.n_frames) fetchBin(frameUrl(j)).catch(() => {});
+  }
+}
+
+function updateFnum() {
+  if (!S.trace || S.view !== 'frame') {
+    $('fnum').textContent = S.view === 'frame' ? `frame ${S.frame}` : S.view + ' projection';
+    return;
+  }
+  const t = S.trace.trace.t[S.frame], mx = S.trace.trace.max[S.frame];
+  $('fnum').textContent =
+    `frame ${S.frame} / ${S.state.n_frames - 1}   t=${(t * 1000).toFixed(2)} ms   max=${mx}`;
+}
+
+// --------------------------------------------------------------- drawing ---
+function lutFor() {
+  const name = $('cmapSel').value;
+  return S.luts[name] || S.luts.gray;
+}
+
+function draw() {
+  if (!S.data) return;
+  const w = S.dataW, h = S.dataH, lut = lutFor();
+  const cv = $('cv'); cv.width = w; cv.height = h;
+  const ctx = cv.getContext('2d');
+  const img = ctx.createImageData(w, h);
+  const d = img.data, src = S.data;
+  const lo = S.lo, scale = 255 / Math.max(S.hi - S.lo, 1e-9);
+  for (let i = 0, p = 0; i < w * h; i++, p += 4) {
+    let v = (src[i] - lo) * scale;
+    v = v < 0 ? 0 : v > 255 ? 255 : v | 0;
+    const o = v * 3;
+    d[p] = lut[o]; d[p + 1] = lut[o + 1]; d[p + 2] = lut[o + 2]; d[p + 3] = 255;
+  }
+  ctx.putImageData(img, 0, 0);
+  drawColourbar();
+  drawCut();
+}
+
+function drawColourbar() {
+  const cv = $('cbar'), w = 256;
+  cv.width = w; cv.height = 1;
+  const ctx = cv.getContext('2d'), img = ctx.createImageData(w, 1), lut = lutFor();
+  for (let i = 0; i < w; i++) {
+    const o = i * 3, p = i * 4;
+    img.data[p] = lut[o]; img.data[p + 1] = lut[o + 1];
+    img.data[p + 2] = lut[o + 2]; img.data[p + 3] = 255;
+  }
+  ctx.putImageData(img, 0, 0);
+  $('cbLo').textContent = Math.round(S.lo);
+  $('cbHi').textContent = Math.round(S.hi);
+}
+
+function plotSetup(cv) {
+  const r = cv.getBoundingClientRect();
+  cv.width = Math.max(10, r.width); cv.height = Math.max(10, r.height);
+  const ctx = cv.getContext('2d');
+  ctx.fillStyle = '#0d0f13'; ctx.fillRect(0, 0, cv.width, cv.height);
+  return ctx;
+}
+
+function polyline(ctx, vals, w, h, lo, hi, colour, pad) {
+  ctx.strokeStyle = colour; ctx.lineWidth = 1; ctx.beginPath();
+  const n = vals.length, span = Math.max(hi - lo, 1e-9);
+  const stepX = w / Math.max(n - 1, 1);
+  for (let i = 0; i < n; i++) {
+    const x = i * stepX;
+    const y = h - pad - (vals[i] - lo) / span * (h - 2 * pad);
+    i ? ctx.lineTo(x, y) : ctx.moveTo(x, y);
+  }
+  ctx.stroke();
+}
+
+function drawCut() {
+  const cv = $('cut'), ctx = plotSetup(cv);
+  if (!S.data) return;
+  const y = S.cursor ? S.cursor.y : (S.pinned ? S.pinned.y : Math.floor(S.dataH / 2));
+  const row = [];
+  for (let x = 0; x < S.dataW; x++) row.push(S.data[y * S.dataW + x]);
+  const lo = Math.min(...row), hi = Math.max(...row);
+  ctx.strokeStyle = '#2a2e36'; ctx.strokeRect(.5, .5, cv.width - 1, cv.height - 1);
+  polyline(ctx, row, cv.width, cv.height, lo, Math.max(hi, lo + 1), '#e8894a', 6);
+  ctx.fillStyle = '#78808c'; ctx.font = '10px sans-serif';
+  ctx.fillText(`row ${y}   ${lo}…${hi}`, 6, 12);
+}
+
+async function drawPixel() {
+  const cv = $('pix'), ctx = plotSetup(cv);
+  ctx.strokeStyle = '#2a2e36'; ctx.strokeRect(.5, .5, cv.width - 1, cv.height - 1);
+  if (!S.pinned) {
+    ctx.fillStyle = '#5f6773'; ctx.font = '11px sans-serif';
+    ctx.fillText('click a pixel', 8, 18); return;
+  }
+  const r = await (await fetch(
+    `/api/pixel?file=${encodeURIComponent(S.sel)}&x=${S.pinned.x}&y=${S.pinned.y}`)).json();
+  if (r.error) return;
+  const lo = Math.min(...r.values), hi = Math.max(...r.values);
+  polyline(ctx, r.values, cv.width, cv.height, lo, Math.max(hi, lo + 1), '#7fb2e8', 6);
+  const x = S.frame / Math.max(r.values.length - 1, 1) * cv.width;
+  ctx.strokeStyle = '#4a6cd4'; ctx.beginPath();
+  ctx.moveTo(x, 0); ctx.lineTo(x, cv.height); ctx.stroke();
+  ctx.fillStyle = '#78808c'; ctx.font = '10px sans-serif';
+  ctx.fillText(`(${S.pinned.x}, ${S.pinned.y})   ${lo}…${hi}`, 6, 12);
+}
+
+async function loadTrace() {
+  const r = await (await fetch('/api/trace?file=' + encodeURIComponent(S.sel))).json();
+  if (r.error) return;
+  S.trace = r;
+  drawTrace();
+  updateFnum();
+}
+
+function drawTrace() {
+  const cv = $('trace'), ctx = plotSetup(cv);
+  if (!S.trace) return;
+  const t = S.trace.trace, n = t.max.length, w = cv.width, h = cv.height, pad = 8;
+  const lo = Math.min(...t.mean), hi = Math.max(...t.max);
+
+  // acquisition gaps
+  ctx.fillStyle = 'rgba(255,180,90,.13)';
+  for (const g of S.trace.dropped) {
+    const x = g.after_frame / Math.max(n - 1, 1) * w;
+    ctx.fillRect(x - 1.5, 0, 3, h);
+  }
+  polyline(ctx, t.mean, w, h, lo, Math.max(hi, lo + 1), '#5f9fe0', pad);
+  polyline(ctx, t.max, w, h, lo, Math.max(hi, lo + 1), '#e8894a', pad);
+
+  const x = S.frame / Math.max(n - 1, 1) * w;
+  ctx.strokeStyle = '#cfd8ea'; ctx.beginPath();
+  ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.stroke();
+  ctx.strokeStyle = '#2a2e36'; ctx.strokeRect(.5, .5, w - 1, h - 1);
+  ctx.fillStyle = '#78808c'; ctx.font = '10px sans-serif';
+  ctx.fillText(String(Math.round(hi)), 6, 12);
+  ctx.fillText(String(Math.round(lo)), 6, h - 4);
+}
+
+$('trace').onclick = e => {
+  if (!S.trace) return;
+  const r = e.target.getBoundingClientRect();
+  showFrame(Math.round((e.clientX - r.left) / r.width * (S.state.n_frames - 1)));
+};
+
+// -------------------------------------------------------------- pointer ----
+function imgCoords(e) {
+  const r = $('cv').getBoundingClientRect();
+  return { x: Math.floor((e.clientX - r.left) / r.width * S.dataW),
+           y: Math.floor((e.clientY - r.top) / r.height * S.dataH) };
+}
+$('cv').onmousemove = e => {
+  if (!S.data) return;
+  const p = imgCoords(e);
+  if (p.x < 0 || p.y < 0 || p.x >= S.dataW || p.y >= S.dataH) return;
+  S.cursor = p;
+  const v = S.data[p.y * S.dataW + p.x];
+  const mm = (u) => (u * 0.04).toFixed(2);
+  $('readout').textContent =
+    `x=${p.x} y=${p.y}  (${mm(p.x)}, ${mm(p.y)} mm)   ${Number.isInteger(v) ? v : v.toFixed(1)} DL`;
+  drawCut();
+};
+$('cv').onmouseleave = () => { S.cursor = null; $('readout').textContent = '–'; drawCut(); };
+$('cv').onclick = e => { S.pinned = imgCoords(e); drawPixel(); };
+
+// -------------------------------------------------------------- controls ---
+function onSlider() { showFrame(+$('slider').value); if (S.trace) drawTrace(); }
+function step(d) { stopPlay(); showFrame(S.frame + d * (+$('playStep').value)); if (S.trace) drawTrace(); }
+
+function togglePlay() { S.playing ? stopPlay() : startPlay(); }
+function startPlay() {
+  if (!S.state || S.view !== 'frame') return;
+  S.playing = true; $('playBtn').textContent = '❚❚ Pause';
+  const st = +$('playStep').value;
+  S.timer = setInterval(() => {
+    let n = S.frame + st;
+    if (n >= S.state.n_frames) n = 0;
+    showFrame(n);
+    if (S.trace) drawTrace();
+  }, 1000 / (+$('playFps').value));
+}
+function stopPlay() {
+  S.playing = false; clearInterval(S.timer);
+  $('playBtn').textContent = '▶ Play';
+}
+function restartPlay() { if (S.playing) { stopPlay(); startPlay(); } }
+
+function onWindow() {
+  const lo = parseFloat($('loIn').value), hi = parseFloat($('hiIn').value);
+  if (!isFinite(lo) || !isFinite(hi) || hi <= lo) return;
+  S.lo = lo; S.hi = hi; draw();
+}
+
+// Span of what is on screen, with outliers rejected.  A handful of pixels in
+// this data read 65535 on a corrupted line, and a plain min/max would map the
+// entire real image to black.  The true maximum is kept unless it sits far
+// above the 99.9th percentile, which is what an outlier looks like.
+function robustSpan(arr) {
+  const s = arr.slice().sort();
+  const n = s.length;
+  const at = p => s[Math.max(0, Math.min(n - 1, Math.floor(n * p)))];
+  const p999 = at(0.999), mx = s[n - 1];
+  return [at(0.001), mx > 3 * p999 && p999 > 0 ? p999 : mx];
+}
+
+function autoWindow(mode) {
+  if (!S.state) return;
+  if (mode === 'stack') { S.lo = S.state.auto.lo; S.hi = S.state.auto.hi; }
+  else if (mode === 'full') { S.lo = S.state.auto.full_lo; S.hi = S.state.auto.full_hi; }
+  else if (S.data) {
+    const [lo, hi] = robustSpan(S.data);
+    S.lo = lo; S.hi = Math.max(hi, lo + 1);
+  }
+  $('loIn').value = Math.round(S.lo); $('hiIn').value = Math.round(S.hi);
+  draw();
+}
+
+function onViewChange() {
+  stopPlay();
+  S.view = $('viewSel').value;
+  $('playBtn').disabled = S.view !== 'frame';
+  showFrame(S.frame).then(() => { if (S.view !== 'frame') autoWindow('frame'); });
+}
+
+const q = () => `file=${encodeURIComponent(S.sel)}`;
+function dlFrame() {
+  const a = document.createElement('a');
+  a.href = $('cv').toDataURL('image/png');
+  a.download = `${S.sel.replace(/\.ats$/i, '')}_${S.view === 'frame' ? 'f' + S.frame : S.view}.png`;
+  a.click();
+}
+function dlFrameCsv() { if (S.sel) location = `/api/export/frame.csv?${q()}&i=${S.frame}`; }
+function dlTrace() { if (S.sel) location = `/api/export/trace.csv?${q()}`; }
+
+document.addEventListener('keydown', e => {
+  if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT') return;
+  if (e.key === ' ') { e.preventDefault(); togglePlay(); }
+  else if (e.key === 'ArrowRight') step(1);
+  else if (e.key === 'ArrowLeft') step(-1);
+});
+
+// ------------------------------------------------------------- metadata ----
+function kv(rows) {
+  return '<table class="kv">' + rows.map(([k, v]) =>
+    `<tr><td>${k}</td><td>${v === undefined || v === null || v === '' ? '–' : v}</td></tr>`
+  ).join('') + '</table>';
+}
+
+function renderMeta() {
+  const m = S.meta;
+  if (!m) { $('meta').innerHTML = '<div class="hint">No sequence selected.</div>'; return; }
+  if (m.error) { $('meta').innerHTML = `<div class="err">${m.error}</div>`; return; }
+  const nf = m.name_fields || {}, cam = m.camera || {}, ap = m.active_preset || {},
+        op = m.object_parameters || {}, dv = m.derived || {}, ms = m.measured;
+  const H = [];
+
+  H.push('<h2>File</h2>', kv([
+    ['name', `<span style="word-break:break-all">${m.file}</span>`],
+    ['size', (m.size_bytes / 1048576).toFixed(1) + ' MB'],
+    ['modified', new Date(m.modified * 1000).toLocaleString()],
+    ['format', m.format],
+  ]));
+
+  H.push('<h2>Sequence</h2>', kv([
+    ['frame size', `${m.width} × ${m.height} px`],
+    ['frames', fmt(m.n_frames)],
+    ['pixel data', `${m.bit_depth}-bit unsigned, ${m.pixel_unit}`],
+    ['frame rate', fmt(m.nominal_frame_rate_hz) + ' Hz'],
+    ['duration', fmt(m.nominal_duration_s, 4) + ' s'],
+    ['field of view', dv.field_of_view_mm
+      ? `${dv.field_of_view_mm[0]} × ${dv.field_of_view_mm[1]} mm` : '–'],
+  ]));
+
+  if (ms) {
+    const gaps = ms.dropped || [];
+    const lost = gaps.reduce((a, g) => a + g.gap_frames, 0);
+    H.push('<h2>Measured from the data</h2>', kv([
+      ['frame rate', fmt(ms.frame_rate_hz) + ' Hz'],
+      ['frame period', fmt(ms.frame_period_us, 3) + ' µs'],
+      ['duration', fmt(ms.duration_s, 4) + ' s'],
+      ['counts range', `${fmt(ms.counts_min)} … ${fmt(ms.counts_max)}`],
+      ['hottest frame', fmt(ms.peak_frame)],
+      ['acquisition gaps', gaps.length
+        ? `<span class="warnc">${gaps.length} (${lost} frames lost)</span>` : '<span class="ok">none</span>'],
+      ['unreadable headers', ms.bad_headers
+        ? `<span class="warnc">${ms.bad_headers}</span>` : '<span class="ok">0</span>'],
+      ['frames hitting 65535', (ms.ceiling_frames || []).length
+        ? `<span class="warnc">${ms.ceiling_frames.join(', ')}</span>`
+        : '<span class="ok">none</span>'],
+    ]));
+    if ((ms.ceiling_frames || []).length)
+      H.push(`<div class="note">Frames reaching the 16-bit ceiling usually mean a
+        corrupted readout line rather than a saturated scene. The contrast
+        buttons ignore those pixels.</div>`);
+    if (gaps.length) H.push(`<div class="note">Gaps at frame ${
+      gaps.map(g => g.after_frame).join(', ')} — recurring roughly once per second,
+      about ${gaps[0] ? (gaps[0].gap_frames / (ms.frame_rate_hz || 1) * 1000).toFixed(0) : '?'} ms each.</div>`);
+  }
+
+  H.push('<h2>Camera</h2>', kv([
+    ['model', cam.model], ['serial', cam.serial],
+    ['calibration', cam.calibration],
+    ['spectral band', cam.spectral_band_um
+      ? `${cam.spectral_band_um[0]} – ${cam.spectral_band_um[1]} µm` : '–'],
+  ]));
+
+  H.push('<h2>Acquisition preset</h2>', kv([
+    ['active', ap.index === undefined ? '–' : `#${ap.index}`],
+    ['frame rate', fmt(ap.frame_rate_hz) + ' Hz'],
+    ['calibrated range', ap.t_min_c === null || ap.t_min_c === undefined ? '–'
+      : `${ap.t_min_c} – ${ap.t_max_c} °C`],
+  ]));
+  if (m.presets && m.presets.length) {
+    H.push('<table class="grid"><tr><th>#</th><th>rate (Hz)</th><th>range (°C)</th></tr>' +
+      m.presets.map(p => `<tr class="${p.active ? 'act' : ''}"><td>${p.index}${p.active ? ' ●' : ''}</td>
+        <td>${p.frame_rate_hz === null ? '–' : p.frame_rate_hz.toFixed(2)}</td>
+        <td>${p.t_min_c === null ? '–' : p.t_min_c + ' … ' + p.t_max_c}</td></tr>`).join('') +
+      '</table>');
+  }
+
+  H.push('<h2>Object parameters</h2>', kv([
+    ['emissivity', fmt(op.emissivity, 3)],
+    ['distance', fmt(op.distance_m, 2) + ' m'],
+    ['ambient', fmt(op.ambient_c, 1) + ' °C'],
+    ['reflected', fmt(op.reflected_c, 1) + ' °C'],
+    ['window', fmt(op.window_c, 1) + ' °C'],
+    ['transmission', fmt(op.transmission, 3)],
+  ]));
+
+  const match = m.range_tag_matches_preset;
+  H.push('<h2>From the file name</h2>', kv([
+    ['run', fmt(nf.run)], ['parameter set', nf.set], ['layer', fmt(nf.layer)],
+    ['scan', nf.scan], ['laser power', fmt(nf.power_w) + ' W'],
+    ['scan speed', fmt(nf.speed_mm_s) + ' mm/s'],
+    ['range tag', nf.range_tag ? nf.range_tag + (match === true
+      ? ' <span class="ok">✓ matches preset</span>'
+      : match === false ? ' <span class="bad">✗ preset disagrees</span>' : '') : '–'],
+    ['other tokens', (nf.other_tokens || []).join(', ')],
+  ]));
+
+  if (dv.spot_shift_px_per_frame !== undefined) {
+    H.push('<h2>Derived</h2>', kv([
+      ['spot shift', dv.spot_shift_px_per_frame + ' px / frame'],
+      ['assumed pixel pitch', dv.assumed_pixel_um + ' µm'],
+    ]));
+  }
+
+  H.push('<h2>File layout</h2>', kv([
+    ['global header', fmt(m.global_header_bytes) + ' B'],
+    ['frame header', fmt(m.frame_header_bytes) + ' B'],
+    ['frame stride', fmt(m.frame_stride_bytes) + ' B'],
+  ]));
+
+  H.push(`<div class="note">Pixel values are raw detector counts. The file records
+    which calibrated temperature range was armed, but not the counts→temperature
+    polynomial, so no radiometric conversion is applied.</div>`);
+
+  H.push('<div class="btnrow">',
+    `<button onclick="location='/api/export/metadata.csv'">All metadata CSV</button>`,
+    `<button onclick="location='/api/export/metadata.json'">All metadata JSON</button>`,
+    '</div>');
+
+  $('meta').innerHTML = H.join('');
+}
+
+// ----------------------------------------------------------------- boot ----
+(async function () {
+  const raw = await (await fetch('/api/luts')).json();
+  for (const k in raw) S.luts[k] = Uint8Array.from(raw[k]);
+  await loadFiles();
+})();
+window.addEventListener('resize', () => { drawTrace(); drawCut(); drawPixel(); });
+</script>
+</body>
+</html>

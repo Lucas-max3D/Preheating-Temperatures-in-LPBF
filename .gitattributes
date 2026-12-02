@@ -1,0 +1,9 @@
+# Keep one line ending in the repository whatever the checkout platform.
+* text=auto eol=lf
+
+*.png binary
+*.pdf binary
+*.npz binary
+*.npy binary
+*.h5  binary
+*.ats binary

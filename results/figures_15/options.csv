@@ -1,0 +1,10 @@
+id,convention,simulation,measurement,rms_K,bias_K,r,slope_sim_vs_meas,r_hrt_sim,r_hrt_meas,spread_2mm_minus_6mm_K,n_cases
+1,as published,published,published,92.2,-18.5,0.892,1.59,-0.781,-0.922,136.2,36
+2,"LT readings moved to 1.379 ms, HT left",published,recommended,93.2,-21.4,0.888,1.576,-0.781,-0.932,133.5,36
+3,every reading moved to 1.379 ms,published,all_moved,90.8,-26.5,0.888,1.463,-0.781,-0.922,122.1,36
+4,"LT only, at its own two leads",published,lt_own_leads,102.4,-18.7,0.848,1.636,-0.781,-0.934,154.1,36
+5,"LT only, moved to 1.379 ms",published,lt_common,101.6,-24.5,0.849,1.564,-0.781,-0.944,145.2,36
+6,"LT only, saturated dropped, 1.379 ms",published,lt_common_unsat,106.9,-10.5,0.843,1.829,-0.781,-0.955,167.8,36
+7,"simulation at 1.379 ms, measurement published",at_1379,published,124.8,-11.6,0.941,2.139,-0.832,-0.922,218.1,36
+8,both at 1.379 ms,at_1379,all_moved,119.6,-19.6,0.942,1.979,-0.832,-0.922,204.1,36
+9,"both at 1.379 ms, LT only",at_1379,lt_common,134.2,-17.7,0.896,2.106,-0.832,-0.944,227.2,36

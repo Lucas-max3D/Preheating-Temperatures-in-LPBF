@@ -1,0 +1,8 @@
+parameter,value,unit
+a,1131.9,degC
+b,0.21134,-
+c,0.045653,ms
+r2,0.69,-
+rms,58.256,degC
+n,4350,readings
+model,T = a * x**-b * exp(-c/x),x = hrt_ms

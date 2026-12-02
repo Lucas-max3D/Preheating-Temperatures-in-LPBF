@@ -1,0 +1,531 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Simulation Top Surface</title>
+<style>
+  :root { color-scheme: dark; }
+  * { box-sizing: border-box; }
+  body { margin:0; font:13px/1.4 -apple-system, "Segoe UI", sans-serif;
+         background:#14161a; color:#d8dbe0; display:flex; height:100vh; overflow:hidden; }
+  #sidebar { width:270px; min-width:270px; background:#1b1e24; border-right:1px solid #2a2e36;
+             padding:10px; overflow:hidden; display:flex; flex-direction:column; gap:10px; }
+  #sidebar h1 { font-size:15px; margin:2px 0; color:#fff; }
+  .pane { display:flex; flex-direction:column; min-height:0; flex:1 1 0; }
+  .paneHead { font-size:10px; text-transform:uppercase; letter-spacing:.6px; color:#78808c;
+              padding-bottom:5px; border-bottom:1px solid #2a2e36; margin-bottom:6px; }
+  .paneHead .sub { display:block; text-transform:none; letter-spacing:0; color:#5f6773;
+                   font-size:10px; margin-top:2px; word-break:break-all; }
+  .list { flex:1; min-height:0; overflow-y:auto; }
+  .list .empty { color:#5f6773; font-size:11px; padding:6px 2px; }
+  .cond { padding:7px 8px; border-radius:6px; cursor:pointer; margin-bottom:4px;
+          border:1px solid transparent; }
+  .cond:hover { background:#242832; }
+  .cond.active { background:#2b3242; border-color:#4a6cd4; }
+  .cond.off { opacity:.5; cursor:not-allowed; }
+  .cond .fn { font-size:12px; font-weight:600; color:#e6e9ee; }
+  .cond .sub2 { font-size:10px; color:#5f6773; margin-top:2px; }
+  .tag { display:inline-block; font-size:10px; padding:1px 5px; border-radius:3px;
+         background:#333a46; margin:3px 3px 0 0; color:#aab3c0; }
+  .tag.uni { background:#2d4a2d; color:#9fd89f; }
+  .tag.bidi { background:#4a3a2d; color:#e0bb90; }
+  .tag.ready { background:#1f4030; color:#8fe0b0; }
+  .tag.miss { background:#23262d; color:#4d545e; }
+  #main { flex:1; display:flex; flex-direction:column; padding:10px 14px; overflow-y:auto;
+          min-width:0; }
+  #topbar { display:flex; gap:12px; align-items:center; flex-wrap:wrap; margin-bottom:8px; }
+  #topbar .grp { display:flex; gap:6px; align-items:center; background:#1b1e24;
+                 padding:5px 9px; border-radius:7px; }
+  button { background:#2b303a; color:#d8dbe0; border:1px solid #3a4150; border-radius:5px;
+           padding:4px 10px; cursor:pointer; font-size:12px; }
+  button:hover { background:#353c49; }
+  button:disabled { opacity:.4; cursor:default; }
+  button.primary { background:#3252c0; border-color:#3f63e0; color:#fff; }
+  input[type=number], select { background:#12141a; color:#d8dbe0; border:1px solid #3a4150;
+                       border-radius:4px; padding:3px 5px; }
+  input[type=range] { accent-color:#4a6cd4; }
+  label { user-select:none; }
+  .paneLabel { font-size:11px; color:#78808c; margin:0 0 4px 2px;
+               display:flex; gap:10px; align-items:baseline; flex-wrap:wrap; }
+  .paneLabel b { color:#aab3c0; font-weight:600; }
+  .paneLabel .hint { color:#5f6773; }
+  #view { position:relative; }
+  #cv { image-rendering:pixelated; border:1px solid #2a2e36; border-radius:4px;
+        display:block; width:100%; height:auto; cursor:crosshair; background:#101319; }
+  #bar { display:block; width:100%; height:34px; border:1px solid #2a2e36; border-radius:4px;
+         margin-top:6px; background:#101319; }
+  #plot { display:block; width:100%; height:230px; border:1px solid #2a2e36; border-radius:4px;
+          margin-top:8px; background:#101319; }
+  #scale { display:block; width:100%; height:38px; margin-top:6px; }
+  #info { margin-top:8px; font-family:ui-monospace, monospace; font-size:12px;
+          background:#1b1e24; padding:8px 10px; border-radius:7px; white-space:pre-wrap;
+          min-height:70px; color:#8a919c; }
+  #loading { position:absolute; inset:0; display:none; align-items:center; justify-content:center;
+             background:rgba(10,12,16,.75); color:#fff; font-size:15px; border-radius:4px; z-index:5; }
+  kbd { background:#2b303a; border:1px solid #3a4150; border-radius:3px; padding:0 4px; font-size:11px; }
+  #help { font-size:11px; color:#78808c; margin-top:6px; }
+  #tnote { color:#e0bb90; }
+</style>
+</head>
+<body>
+<div id="sidebar">
+  <h1>Simulation Top Surface</h1>
+  <div class="pane">
+    <div class="paneHead">Conditions <span id="condCount"></span>
+      <span class="sub" id="rootNote">loading…</span></div>
+    <div id="condlist" class="list">loading…</div>
+  </div>
+</div>
+<div id="main">
+  <div id="topbar">
+    <div class="grp">
+      <button id="play">▶</button>
+      <label>fps <input type="number" id="fps" value="20" min="1" max="120" step="5"
+             style="width:56px"></label>
+    </div>
+    <div class="grp" style="flex:1 1 320px">
+      <input type="range" id="tslider" min="0" max="0" value="0" style="flex:1">
+      <span id="tlabel" style="font-family:ui-monospace,monospace; min-width:150px"></span>
+    </div>
+    <div class="grp">
+      <label>min <input type="number" id="vmin" value="300" step="50" style="width:70px"></label>
+      <label>max <input type="number" id="vmax" value="2000" step="50" style="width:70px"></label>
+      <button id="autoC" title="fit the scale to this frame">fit</button>
+      <button id="resetC" title="300 K to the peak of the whole run">reset</button>
+    </div>
+    <div class="grp">
+      <label title="the simulation solves in kelvin"><input type="checkbox" id="celsius"> °C</label>
+      <label title="one node is one pixel; stretch across the lines to see them">stretch
+        <input type="number" id="stretch" value="3" min="1" max="10" step="1"
+               style="width:48px"></label>
+      <label><input type="checkbox" id="showLaser" checked> laser</label>
+    </div>
+  </div>
+
+  <div class="paneLabel"><b>top surface</b> <span id="gridNote"></span>
+    <span class="hint">y across, x down · click a node for its history</span>
+    <span id="tnote"></span></div>
+  <div id="view">
+    <canvas id="cv" width="1201" height="201"></canvas>
+    <div id="loading">loading…</div>
+  </div>
+  <canvas id="scale" width="1600" height="38"></canvas>
+  <div class="paneLabel" style="margin-top:8px"><b>frame max / mean</b>
+    <span class="hint">click to scrub</span></div>
+  <canvas id="bar" width="1600" height="34"></canvas>
+  <div class="paneLabel" style="margin-top:8px"><b>node history</b>
+    <span id="histNote" class="hint">click the map</span></div>
+  <canvas id="plot" width="1600" height="230"></canvas>
+  <div id="info">select a condition on the left</div>
+  <div id="help">
+    <kbd>←</kbd>/<kbd>→</kbd> step · <kbd>⇧</kbd>+<kbd>←</kbd>/<kbd>→</kbd> ×10 ·
+    <kbd>space</kbd> play · click the map to pin a node
+  </div>
+</div>
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+const cv = $("cv"), ctx = cv.getContext("2d");
+const bar = $("bar"), bctx = bar.getContext("2d");
+const plot = $("plot"), pctx = plot.getContext("2d");
+const scale = $("scale"), sctx = scale.getContext("2d");
+
+const state = {
+  conds:[], cond:null, info:null, t:0, playing:false, timer:null,
+  cache:new Map(), pending:new Map(), gen:0,
+  stats:null, pin:null, hist:null, peak:null,
+};
+
+// iron colormap, the same ramp the FLIR tracker uses, so a simulated frame and
+// a measured one read the same way
+const LUT = [];
+{
+  const stops = [[0,0,0],[40,0,80],[140,20,110],[220,60,50],[255,140,0],[255,220,60],[255,255,255]];
+  for (let i=0;i<256;i++){
+    const f = i/255*(stops.length-1), j = Math.min(Math.floor(f), stops.length-2), g = f-j;
+    LUT.push([0,1,2].map(c => Math.round(stops[j][c]+(stops[j+1][c]-stops[j][c])*g)));
+  }
+}
+
+const K2C = 273.15;
+const inC = () => $("celsius").checked;
+const disp = k => inC() ? k - K2C : k;          // kelvin -> displayed unit
+const toK  = v => inC() ? v + K2C : v;          // displayed unit -> kelvin
+const unit = () => inC() ? "°C" : "K";
+
+async function api(path){ const r = await fetch(path); return r.json(); }
+
+// ---------- sidebar ----------
+async function loadConditions(){
+  const d = await api("/api/conditions");
+  state.conds = d.conditions || [];
+  $("condCount").textContent = state.conds.length ? `(${state.conds.length})` : "";
+  $("rootNote").textContent = d.root || "";
+  const list = $("condlist");
+  list.innerHTML = "";
+  if (!state.conds.length){
+    list.innerHTML = `<div class="empty">no condition folders found</div>`;
+    return;
+  }
+  for (const c of state.conds){
+    const e = document.createElement("div");
+    e.className = "cond" + (c.ready ? "" : " off");
+    e.dataset.key = c.key;
+    let tags = `<span class="tag ${c.scan}">${c.scan}</span>`;
+    tags += c.ready ? `<span class="tag ready">converted</span>`
+                    : `<span class="tag miss">${c.has_csv ? "not converted" : "no export"}</span>`;
+    const m = c.meta;
+    e.innerHTML = `<div class="fn">${c.size} · ${c.power} W · ${c.speed} mm/s</div>${tags}`
+      + `<div class="sub2">${m ? `${m.nx}×${m.ny} nodes · ${m.ntimes} frames`
+                              : c.cond.replace(/_/g," ")}</div>`;
+    if (c.ready) e.onclick = () => select(c);
+    list.appendChild(e);
+  }
+}
+
+function markActive(){
+  document.querySelectorAll(".cond").forEach(e =>
+    e.classList.toggle("active", state.cond && e.dataset.key === state.cond.key));
+}
+
+async function select(c){
+  stop();
+  state.cond = c; state.gen++; state.cache.clear(); state.pending.clear();
+  state.pin = null; state.hist = null; state.stats = null;
+  markActive();
+  $("loading").style.display = "flex";
+  const d = await api(`/api/info?size=${encodeURIComponent(c.size)}&cond=${encodeURIComponent(c.cond)}`);
+  if (d.error){ $("info").textContent = d.error; $("loading").style.display="none"; return; }
+  state.info = d;
+  cv.width = d.ny; cv.height = d.nx;
+  $("tslider").max = d.ntimes - 1;
+  state.peak = d.meta.T_max;
+  $("vmin").value = Math.round(disp(300));
+  $("vmax").value = Math.round(disp(Math.min(d.meta.T_max, 2500)));
+  $("gridNote").textContent =
+    `${d.nx} × ${d.ny} nodes · ${(d.x[d.x.length-1]-d.x[0]).toFixed(2)} × `
+    + `${(d.y[d.y.length-1]-d.y[0]).toFixed(2)} mm · `
+    + `${((d.x[1]-d.x[0])*1000).toFixed(0)} µm pitch`;
+  seek(firstLaserFrame());
+  loadStats();
+  $("loading").style.display = "none";
+}
+
+// the frame where the laser first fires, so opening a condition does not land
+// on the flat t=0 field
+function firstLaserFrame(){
+  const L = state.info.laser;
+  if (!L || !L.length) return 0;
+  const t0 = L[0][0];
+  const ts = state.info.times;
+  let best = 0;
+  for (let i=0;i<ts.length;i++){ if (ts[i] >= t0){ best = i; break; } }
+  return Math.min(best + 8, ts.length - 1);
+}
+
+async function loadStats(){
+  const c = state.cond, gen = state.gen;
+  const d = await api(`/api/stats?size=${encodeURIComponent(c.size)}&cond=${encodeURIComponent(c.cond)}`);
+  if (gen !== state.gen || d.error) return;
+  state.stats = d;
+  drawBar();
+}
+
+// ---------- frames ----------
+function frameUrl(t){
+  const c = state.cond;
+  return `/api/frame?size=${encodeURIComponent(c.size)}&cond=${encodeURIComponent(c.cond)}&t=${t}`;
+}
+
+function getFrame(t){
+  if (state.cache.has(t)) return Promise.resolve(state.cache.get(t));
+  if (state.pending.has(t)) return state.pending.get(t);
+  const gen = state.gen;
+  const p = fetch(frameUrl(t)).then(r => r.arrayBuffer()).then(b => {
+    const a = new Float32Array(b);
+    if (gen === state.gen){
+      state.cache.set(t, a);
+      if (state.cache.size > 90) state.cache.delete(state.cache.keys().next().value);
+    }
+    state.pending.delete(t);
+    return a;
+  });
+  state.pending.set(t, p);
+  return p;
+}
+
+function prefetch(t){
+  const n = state.info.ntimes;
+  for (let k=1;k<=6;k++){ const j=t+k; if (j<n && !state.cache.has(j)) getFrame(j); }
+}
+
+async function seek(t){
+  if (!state.info) return;
+  t = Math.max(0, Math.min(state.info.ntimes-1, t));
+  state.t = t;
+  $("tslider").value = t;
+  const gen = state.gen;
+  const a = await getFrame(t);
+  if (gen !== state.gen) return;
+  draw(a);
+  prefetch(t);
+}
+
+function draw(a){
+  const d = state.info, nx = d.nx, ny = d.ny;
+  const lo = toK(+$("vmin").value), hi = toK(+$("vmax").value);
+  const s = 255/Math.max(hi-lo, 1e-6);
+  const img = ctx.createImageData(ny, nx);
+  const px = img.data;
+  for (let i=0;i<a.length;i++){
+    let v = (a[i]-lo)*s;
+    v = v<0?0:v>255?255:v;
+    const c = LUT[v|0], o = i<<2;
+    px[o]=c[0]; px[o+1]=c[1]; px[o+2]=c[2]; px[o+3]=255;
+  }
+  ctx.putImageData(img, 0, 0);
+  if ($("showLaser").checked) drawLaser();
+  if (state.pin) drawPin();
+  cv.style.aspectRatio = `${ny} / ${nx * (+$("stretch").value || 1)}`;
+  updateLabel(a);
+  drawScale();
+  drawBar();
+}
+
+// where the heat source is at the current output time, from the deck's own
+// event series: position interpolates along a segment, power is the value the
+// segment started with
+function laserAt(t){
+  const L = state.info.laser;
+  if (!L || L.length < 2) return null;
+  if (t < L[0][0] || t > L[L.length-1][0]) return null;
+  for (let i=0;i<L.length-1;i++){
+    const a=L[i], b=L[i+1];
+    if (t >= a[0] && t <= b[0]){
+      const f = b[0]===a[0] ? 0 : (t-a[0])/(b[0]-a[0]);
+      return {x: a[1]+f*(b[1]-a[1]), y: a[2]+f*(b[2]-a[2]), on: a[4] > 0};
+    }
+  }
+  return null;
+}
+
+function gridPos(x, y){
+  const d = state.info;
+  const ix = (x - d.x[0]) / (d.x[d.x.length-1]-d.x[0]) * (d.nx-1);
+  const iy = (y - d.y[0]) / (d.y[d.y.length-1]-d.y[0]) * (d.ny-1);
+  return [ix, iy];
+}
+
+function drawLaser(){
+  const p = laserAt(state.info.times[state.t]);
+  if (!p) return;
+  const [ix, iy] = gridPos(p.x, p.y);
+  ctx.strokeStyle = p.on ? "#7ad4ff" : "#5f6773";
+  ctx.lineWidth = 1.2;
+  ctx.beginPath(); ctx.arc(iy, ix, 7, 0, 6.2832); ctx.stroke();
+  ctx.beginPath();
+  ctx.moveTo(iy-11, ix); ctx.lineTo(iy-3, ix);
+  ctx.moveTo(iy+3, ix); ctx.lineTo(iy+11, ix);
+  ctx.moveTo(iy, ix-11); ctx.lineTo(iy, ix-3);
+  ctx.moveTo(iy, ix+3); ctx.lineTo(iy, ix+11);
+  ctx.stroke();
+}
+
+function drawPin(){
+  ctx.strokeStyle = "#2ad4a0"; ctx.lineWidth = 1;
+  ctx.strokeRect(state.pin.iy-3.5, state.pin.ix-3.5, 7, 7);
+}
+
+function updateLabel(a){
+  const d = state.info, t = d.times[state.t];
+  const last = state.t === d.ntimes-1;
+  $("tlabel").textContent = last ? `t = 400 s (cooled)`
+    : `t = ${(t*1000).toFixed(2)} ms   ${state.t+1}/${d.ntimes}`;
+  $("tnote").textContent = last
+    ? "final frame is the 400 s cool-down, not part of the scan" : "";
+  let mn=Infinity, mx=-Infinity, sum=0;
+  for (let i=0;i<a.length;i++){ const v=a[i]; if(v<mn)mn=v; if(v>mx)mx=v; sum+=v; }
+  const p = laserAt(t);
+  const lines = [
+    `${state.cond.size} · ${state.cond.power} W · ${state.cond.speed} mm/s · ${state.cond.scan}`,
+    `frame  min ${disp(mn).toFixed(1)}  mean ${disp(sum/a.length).toFixed(1)}  `
+      + `max ${disp(mx).toFixed(1)} ${unit()}`,
+    p ? `laser  x ${p.x.toFixed(3)} mm   y ${p.y.toFixed(3)} mm   ${p.on ? "on" : "off (jump)"}`
+      : `laser  not firing at this time`,
+  ];
+  if (state.hist){
+    const h = state.hist;
+    lines.push(`node   x ${h.x.toFixed(3)} mm  y ${h.y.toFixed(3)} mm  `
+      + `now ${disp(h.T[state.t]).toFixed(1)} ${unit()}  `
+      + `peak ${disp(h.peak).toFixed(1)} ${unit()} at ${(h.peak_t*1000).toFixed(2)} ms`);
+  }
+  $("info").textContent = lines.join("\n");
+}
+
+// ---------- colour scale ----------
+function drawScale(){
+  const W = scale.width, H = scale.height;
+  sctx.clearRect(0,0,W,H);
+  const L=40, R=40, w=W-L-R, h=14;
+  for (let i=0;i<w;i++){
+    const c = LUT[Math.round(i/(w-1)*255)];
+    sctx.fillStyle = `rgb(${c[0]},${c[1]},${c[2]})`;
+    sctx.fillRect(L+i, 4, 1, h);
+  }
+  sctx.strokeStyle="#2a2e36"; sctx.strokeRect(L,4,w,h);
+  const lo = +$("vmin").value, hi = +$("vmax").value;
+  sctx.fillStyle="#8a919c"; sctx.font="12px ui-monospace, monospace";
+  for (let i=0;i<=5;i++){
+    const v = lo + (hi-lo)*i/5, x = L + w*i/5;
+    sctx.fillText(v.toFixed(0), x-14, 32);
+  }
+  sctx.fillText(unit(), L+w+8, 16);
+}
+
+// ---------- frame max/mean bar ----------
+function drawBar(){
+  const W=bar.width, H=bar.height;
+  bctx.clearRect(0,0,W,H);
+  bctx.fillStyle="#101319"; bctx.fillRect(0,0,W,H);
+  const s = state.stats, d = state.info;
+  if (!s || !d) return;
+  const n = d.ntimes;
+  // the 400 s tail would flatten the axis; scale on the scan itself
+  const mx = Math.max(...s.max.slice(0, n-1));
+  const mn = 300;
+  const px = i => i/(n-1)*W;
+  const py = v => H - (v-mn)/Math.max(mx-mn,1)*(H-4) - 2;
+  for (const [arr, col] of [[s.max,"#e0703a"], [s.mean,"#4a8fd4"]]){
+    bctx.strokeStyle=col; bctx.lineWidth=1; bctx.beginPath();
+    for (let i=0;i<n;i++){ const x=px(i), y=py(Math.min(arr[i],mx));
+      i?bctx.lineTo(x,y):bctx.moveTo(x,y); }
+    bctx.stroke();
+  }
+  bctx.strokeStyle="#fff"; bctx.lineWidth=1;
+  bctx.beginPath(); bctx.moveTo(px(state.t),0); bctx.lineTo(px(state.t),H); bctx.stroke();
+}
+
+bar.onclick = e => {
+  if (!state.info) return;
+  const r = bar.getBoundingClientRect();
+  seek(Math.round((e.clientX-r.left)/r.width*(state.info.ntimes-1)));
+};
+
+// ---------- node history ----------
+cv.onclick = async e => {
+  if (!state.info) return;
+  const r = cv.getBoundingClientRect();
+  const iy = Math.round((e.clientX-r.left)/r.width*(state.info.ny-1));
+  const ix = Math.round((e.clientY-r.top)/r.height*(state.info.nx-1));
+  state.pin = {ix, iy};
+  const c = state.cond, gen = state.gen;
+  const d = await api(`/api/history?size=${encodeURIComponent(c.size)}`
+    + `&cond=${encodeURIComponent(c.cond)}&ix=${ix}&iy=${iy}`);
+  if (gen !== state.gen || d.error) return;
+  state.hist = d;
+  $("histNote").textContent =
+    `x ${d.x.toFixed(3)} mm · y ${d.y.toFixed(3)} mm · peak `
+    + `${disp(d.peak).toFixed(1)} ${unit()} at ${(d.peak_t*1000).toFixed(2)} ms`;
+  seek(state.t);
+  drawPlot();
+};
+
+function drawPlot(){
+  const W=plot.width, H=plot.height;
+  pctx.clearRect(0,0,W,H); pctx.fillStyle="#101319"; pctx.fillRect(0,0,W,H);
+  const L=70,R=16,T=12,B=30, pw=W-L-R, ph=H-T-B;
+  pctx.strokeStyle="#2a2e36"; pctx.strokeRect(L,T,pw,ph);
+  const h = state.hist, d = state.info;
+  if (!h || !d){
+    pctx.fillStyle="#5f6773"; pctx.font="13px monospace";
+    pctx.fillText("click a node on the map", L+14, T+30); return;
+  }
+  // drop the 400 s tail: it is four orders of magnitude past the scan
+  const n = d.ntimes-1;
+  const ts = d.times.slice(0,n), Ts = h.T.slice(0,n).map(disp);
+  const t0=ts[1], t1=ts[n-1];
+  let a=Math.min(...Ts), b=Math.max(...Ts);
+  if (b-a < 5){ a-=2; b+=2; }
+  const px = v => L + (v-t0)/((t1-t0)||1)*pw;
+  const py = v => T + ph - (v-a)/((b-a)||1)*ph;
+  pctx.font="11px ui-monospace, monospace";
+  for (let i=0;i<=4;i++){
+    const v=a+(b-a)*i/4, y=py(v);
+    pctx.strokeStyle="#1c2028"; pctx.beginPath(); pctx.moveTo(L,y); pctx.lineTo(L+pw,y); pctx.stroke();
+    pctx.fillStyle="#78808c"; pctx.fillText(v.toFixed(0), 8, y+4);
+  }
+  for (let i=0;i<=6;i++){
+    const v=t0+(t1-t0)*i/6, x=px(v);
+    pctx.strokeStyle="#1c2028"; pctx.beginPath(); pctx.moveTo(x,T); pctx.lineTo(x,T+ph); pctx.stroke();
+    pctx.fillStyle="#78808c"; pctx.fillText((v*1000).toFixed(0), x-12, T+ph+16);
+  }
+  pctx.fillStyle="#aab3c0"; pctx.font="12px ui-monospace, monospace";
+  pctx.fillText("time (ms)", L+pw/2-28, H-6);
+  pctx.save(); pctx.translate(16, T+ph/2+28); pctx.rotate(-Math.PI/2);
+  pctx.fillText("temperature ("+unit()+")", 0, 0); pctx.restore();
+  pctx.strokeStyle="#e0703a"; pctx.lineWidth=1.3; pctx.beginPath();
+  for (let i=1;i<n;i++){ const x=px(ts[i]), y=py(Ts[i]); i>1?pctx.lineTo(x,y):pctx.moveTo(x,y); }
+  pctx.stroke();
+  if (state.t < n){
+    pctx.strokeStyle="#fff"; pctx.lineWidth=1;
+    pctx.beginPath(); pctx.moveTo(px(ts[state.t]),T); pctx.lineTo(px(ts[state.t]),T+ph); pctx.stroke();
+  }
+}
+
+// ---------- playback ----------
+function stop(){ state.playing=false; clearInterval(state.timer); state.timer=null; $("play").textContent="▶"; }
+function start(){
+  if (!state.info) return;
+  state.playing=true; $("play").textContent="⏸";
+  clearInterval(state.timer);
+  state.timer = setInterval(() => {
+    const n = state.info.ntimes;
+    // the 400 s frame is not part of the scan, so playback loops before it
+    let t = state.t+1; if (t >= n-1) t = firstLaserFrame();
+    seek(t); drawPlot();
+  }, 1000/Math.max(1,+$("fps").value));
+}
+$("play").onclick = () => state.playing ? stop() : start();
+$("tslider").oninput = e => { stop(); seek(+e.target.value); drawPlot(); };
+$("fps").onchange = () => { if (state.playing) start(); };
+for (const id of ["vmin","vmax","stretch"])
+  $(id).addEventListener("input", () => seek(state.t));
+$("showLaser").onchange = () => seek(state.t);
+$("celsius").onchange = () => {
+  const lo=+$("vmin").value, hi=+$("vmax").value;
+  // the boxes hold displayed units, so convert them with the toggle
+  $("vmin").value = Math.round(inC() ? lo-K2C : lo+K2C);
+  $("vmax").value = Math.round(inC() ? hi-K2C : hi+K2C);
+  if ($("histNote").textContent && state.hist){
+    const h=state.hist;
+    $("histNote").textContent = `x ${h.x.toFixed(3)} mm · y ${h.y.toFixed(3)} mm · peak `
+      + `${disp(h.peak).toFixed(1)} ${unit()} at ${(h.peak_t*1000).toFixed(2)} ms`;
+  }
+  seek(state.t); drawPlot();
+};
+$("autoC").onclick = async () => {
+  const a = await getFrame(state.t);
+  let mn=Infinity, mx=-Infinity;
+  for (let i=0;i<a.length;i++){ if(a[i]<mn)mn=a[i]; if(a[i]>mx)mx=a[i]; }
+  $("vmin").value = Math.round(disp(mn)); $("vmax").value = Math.round(disp(mx));
+  seek(state.t);
+};
+$("resetC").onclick = () => {
+  $("vmin").value = Math.round(disp(300));
+  $("vmax").value = Math.round(disp(Math.min(state.peak, 2500)));
+  seek(state.t);
+};
+
+addEventListener("keydown", e => {
+  if (!state.info || /INPUT|SELECT/.test(e.target.tagName)) return;
+  const s = e.shiftKey ? 10 : 1;
+  if (e.key === "ArrowLeft"){ stop(); seek(state.t-s); drawPlot(); e.preventDefault(); }
+  if (e.key === "ArrowRight"){ stop(); seek(state.t+s); drawPlot(); e.preventDefault(); }
+  if (e.key === " "){ state.playing?stop():start(); e.preventDefault(); }
+});
+
+drawScale(); drawPlot();
+loadConditions();
+</script>
+</body>
+</html>

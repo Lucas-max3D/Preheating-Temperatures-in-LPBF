@@ -1,0 +1,411 @@
+{
+ "what": "the read-out lead of the pre-heat measurement: how it was set, what it is worth, and what a homogeneous one costs",
+ "built": "lead_bundle.py",
+ "built_from": {
+  "readings_w9.csv": "viewer export, 4350 readings, the data of Figure 15a",
+  "readings_lt_w9.csv": "viewer export, LT alone, with saturation flag",
+  "measured_grid_w9.json": "the case means of the paper",
+  "lead_measured.json": "preheat_lead.py, box-cache frame shift",
+  "lead_profile.json": "lead_profile.py, the same along a bidirectional vector",
+  "sim_points_timed.csv": "export_sim_endmodes.py timed",
+  "sim_points_paper.csv": "the published simulated side, rows with rule == 1"
+ },
+ "files": [
+  {
+   "file": "lead_table.csv",
+   "rows": 8,
+   "columns": [
+    "preset",
+    "scan",
+    "V_mms",
+    "dn_frames",
+    "frame_ms",
+    "lead_ms",
+    "standoff_um",
+    "standoff_px",
+    "sim_effective_lead_ms"
+   ],
+   "bytes": 480
+  },
+  {
+   "file": "readings_published.csv",
+   "rows": 4350,
+   "columns": [
+    "case",
+    "ppc",
+    "P",
+    "V",
+    "scan",
+    "L_mm",
+    "line",
+    "idx",
+    "dL_mm",
+    "frac",
+    "src",
+    "lead_ms",
+    "lead_used_ms",
+    "grad_K_per_ms",
+    "T_C_published",
+    "T_C",
+    "hrt_ms",
+    "tau_ms",
+    "central"
+   ],
+   "bytes": 436022
+  },
+  {
+   "file": "readings_recommended.csv",
+   "rows": 4350,
+   "columns": [
+    "case",
+    "ppc",
+    "P",
+    "V",
+    "scan",
+    "L_mm",
+    "line",
+    "idx",
+    "dL_mm",
+    "frac",
+    "src",
+    "lead_ms",
+    "lead_used_ms",
+    "grad_K_per_ms",
+    "T_C_published",
+    "T_C",
+    "hrt_ms",
+    "tau_ms",
+    "central"
+   ],
+   "bytes": 437967
+  },
+  {
+   "file": "readings_lt_common.csv",
+   "rows": 4730,
+   "columns": [
+    "case",
+    "ppc",
+    "P",
+    "V",
+    "scan",
+    "L_mm",
+    "line",
+    "idx",
+    "dL_mm",
+    "frac",
+    "src",
+    "lead_ms",
+    "lead_used_ms",
+    "grad_K_per_ms",
+    "T_C_published",
+    "T_C",
+    "hrt_ms",
+    "tau_ms",
+    "central",
+    "sat"
+   ],
+   "bytes": 485405
+  },
+  {
+   "file": "cases.csv",
+   "rows": 36,
+   "columns": [
+    "case",
+    "ppc",
+    "P_W",
+    "V_mms",
+    "scan",
+    "L_mm",
+    "hrt_mid_ms",
+    "n_readings",
+    "n_central",
+    "n_central_lt",
+    "mean_lead_ms",
+    "ht_share_pct",
+    "lt_sat_pct",
+    "grad_K_per_ms",
+    "grad_source",
+    "grad_lead_a_ms",
+    "grad_lead_b_ms",
+    "meas_grid_published",
+    "meas_published",
+    "meas_recommended",
+    "meas_all_moved",
+    "meas_lt_own_leads",
+    "meas_lt_common",
+    "sim_published",
+    "sim_at_1379",
+    "sim_effective_lead_ms"
+   ],
+   "bytes": 5517
+  },
+  {
+   "file": "gradient_cases.csv",
+   "rows": 33,
+   "columns": [
+    "case",
+    "ppc",
+    "scan",
+    "L_mm",
+    "lead_a_ms",
+    "lead_b_ms",
+    "measured_K_per_ms",
+    "n_points",
+    "simulated_K_per_ms",
+    "ratio_sim_over_meas",
+    "sim_T_at_a",
+    "sim_T_at_b"
+   ],
+   "bytes": 2327
+  },
+  {
+   "file": "gradient_knee.csv",
+   "rows": 36,
+   "columns": [
+    "case",
+    "ppc",
+    "scan",
+    "L_mm",
+    "dn_frames",
+    "frame_ms",
+    "lead_dn_minus_1_ms",
+    "lead_dn_ms",
+    "lead_dn_plus_1_ms",
+    "K_per_ms_over_dn_minus_1_to_dn",
+    "n_paired_minus",
+    "K_per_ms_over_dn_to_dn_plus_1",
+    "n_paired_plus",
+    "n_points"
+   ],
+   "bytes": 2686
+  },
+  {
+   "file": "gradient_profile.csv",
+   "rows": 9,
+   "columns": [
+    "mm_from_turnaround_lo",
+    "mm_from_turnaround_hi",
+    "median_K_per_ms",
+    "mean_K_per_ms",
+    "n_points"
+   ],
+   "bytes": 299
+  },
+  {
+   "file": "gradient_profile_by_case.csv",
+   "rows": 60,
+   "columns": [
+    "L_mm",
+    "V_mms",
+    "frac_lo",
+    "frac_hi",
+    "median_K_per_ms",
+    "n_points"
+   ],
+   "bytes": 1462
+  },
+  {
+   "file": "options.csv",
+   "rows": 9,
+   "columns": [
+    "id",
+    "convention",
+    "simulation",
+    "measurement",
+    "rms_K",
+    "bias_K",
+    "r",
+    "slope_sim_vs_meas",
+    "r_hrt_sim",
+    "r_hrt_meas",
+    "spread_2mm_minus_6mm_K",
+    "n_cases"
+   ],
+   "bytes": 1033
+  },
+  {
+   "file": "hrt_fits.csv",
+   "rows": 9,
+   "columns": [
+    "fit",
+    "a",
+    "b",
+    "c_ms",
+    "r2",
+    "rms_K",
+    "n_readings"
+   ],
+   "bytes": 771
+  },
+  {
+   "file": "hrt_fit_recommended.csv",
+   "rows": 7,
+   "columns": [
+    "parameter",
+    "value",
+    "unit"
+   ],
+   "bytes": 154
+  }
+ ],
+ "numbers": {
+  "lead_share_pct": {
+   "0.827": 11.6,
+   "0.920": 33.6,
+   "1.379": 54.2,
+   "1.654": 0.7
+  },
+  "lead_sd_ms": 0.2449,
+  "lead_range_per_case_ms": [
+   0.8271,
+   1.4029
+  ],
+  "r_lead_vs_measured": -0.4113,
+  "lt_share_pct": 87.75,
+  "frame_worth_K_per_ms_by_length": {
+   "6.0": 7.91,
+   "4.0": 16.06,
+   "2.0": 42.94
+  },
+  "gradient_cases": 33,
+  "gradient_measured_mean": 20.43,
+  "gradient_simulated_mean": 34.43,
+  "gradient_ratio_of_means": 1.685,
+  "gradient_ratio_median": 1.894,
+  "gradient_r": 0.839,
+  "profile_negative_points": 221,
+  "profile_points": 2134,
+  "lt_saturated_pct": 10.08,
+  "readings": {
+   "published": 4350,
+   "lt_common": 4730
+  },
+  "lead_exceeds_hrt": {
+   "published": {
+    "bidi_readings": 1936,
+    "lead_exceeds_hrt": 16,
+    "pct": 0.83,
+    "in_central_half": 0
+   },
+   "all_at_1379": {
+    "bidi_readings": 1936,
+    "lead_exceeds_hrt": 36,
+    "pct": 1.86,
+    "in_central_half": 0
+   },
+   "lt_common": {
+    "bidi_readings": 2298,
+    "lead_exceeds_hrt": 2,
+    "pct": 0.09,
+    "in_central_half": 0
+   }
+  },
+  "inter_frame_step_px": {
+   "HT|500": [
+    9.11,
+    9.4
+   ],
+   "HT|700": [
+    12.39,
+    13.34
+   ],
+   "LT|500": [
+    5.06,
+    5.54
+   ],
+   "LT|700": [
+    7.11,
+    7.94
+   ]
+  },
+  "reach_px": {
+   "cache_half_px": 12,
+   "box_half_px": 4,
+   "rule": "a shift of one frame is readable where step_px + 4 <= 12, which LT satisfies and HT does not"
+  }
+ },
+ "constants": {
+  "frame_rate_hz": {
+   "LT": 2175.0,
+   "HT": 1209.0
+  },
+  "frame_ms": {
+   "LT": 0.45977,
+   "HT": 0.82713
+  },
+  "dn_frames": {
+   "HT|bidi|500": 1,
+   "HT|bidi|700": 1,
+   "HT|uni|500": 2,
+   "HT|uni|700": 2,
+   "LT|bidi|500": 3,
+   "LT|bidi|700": 2,
+   "LT|uni|500": 3,
+   "LT|uni|700": 2
+  },
+  "target_lead_ms": 1.37931,
+  "px_um": 42.0,
+  "box_px": 9,
+  "box_um": 378,
+  "emissivity": 0.35,
+  "min_valid_pct": 80.0,
+  "line_window": [
+   6,
+   14
+  ],
+  "central_half": [
+   0.25,
+   0.75
+  ],
+  "hatch_mm": 0.05,
+  "jump_mms": 1000.0,
+  "ppc": {
+   "1": {
+    "P_W": 128,
+    "V_mms": 500
+   },
+   "2": {
+    "P_W": 152,
+    "V_mms": 500
+   },
+   "3": {
+    "P_W": 152,
+    "V_mms": 700
+   },
+   "4": {
+    "P_W": 180,
+    "V_mms": 500
+   },
+   "5": {
+    "P_W": 180,
+    "V_mms": 700
+   },
+   "6": {
+    "P_W": 213,
+    "V_mms": 700
+   }
+  },
+  "sim_region_um": {
+   "width": 378,
+   "depth": 189,
+   "length": 377.5
+  },
+  "sim_offset_um": {
+   "uni": 0.0,
+   "bidi": 50.0
+  },
+  "hrt_ms": {
+   "uni": "(L/V + hypot(hatch, L)/vj) * 1000",
+   "bidi": "(2*dL/V + hatch/vj) * 1000"
+  },
+  "hrt_model": "T = a * x**-b * exp(-c/x)"
+ },
+ "sources_copied": [
+  "regenerate.py",
+  "lead_study.py",
+  "lead_profile.py",
+  "lead_bundle.py",
+  "preheat_lead.py",
+  "HANDOFF.md"
+ ]
+}

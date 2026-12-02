@@ -1,0 +1,1825 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Laser Spot Tracker</title>
+<style>
+  :root { color-scheme: dark; }
+  * { box-sizing: border-box; }
+  body { margin:0; font:13px/1.4 -apple-system, "Segoe UI", sans-serif;
+         background:#14161a; color:#d8dbe0; display:flex; height:100vh; overflow:hidden; }
+  #sidebar { width:270px; min-width:270px; background:#1b1e24; border-right:1px solid #2a2e36;
+             padding:10px; overflow:hidden; display:flex; flex-direction:column; gap:10px; }
+  #sidebar h1 { font-size:15px; margin:2px 0 2px; color:#fff; }
+  .pane { display:flex; flex-direction:column; min-height:0; }
+  .pane.masters { flex:3 1 0; }
+  .pane.family  { flex:2 1 0; }
+  .paneHead { font-size:10px; text-transform:uppercase; letter-spacing:.6px; color:#78808c;
+              padding-bottom:5px; border-bottom:1px solid #2a2e36; margin-bottom:6px; }
+  .paneHead .count { color:#5f6773; letter-spacing:0; }
+  .paneHead .sub { display:block; text-transform:none; letter-spacing:0; color:#5f6773;
+                   font-size:10px; margin-top:2px; word-break:break-all; }
+  .list { flex:1; min-height:0; overflow-y:auto; }
+  .list .empty { color:#5f6773; font-size:11px; padding:6px 2px; }
+  .file { padding:7px 8px; border-radius:6px; cursor:pointer; margin-bottom:4px; border:1px solid transparent; }
+  .file:hover { background:#242832; }
+  .file.active { background:#2b3242; border-color:#4a6cd4; }
+  .file .fn { font-size:12px; word-break:break-all; }
+  .tag { display:inline-block; font-size:10px; padding:1px 5px; border-radius:3px;
+         background:#333a46; margin:2px 3px 0 0; color:#aab3c0; }
+  .tag.uni  { background:#2d4a2d; color:#9fd89f; }
+  .tag.bidi { background:#4a3a2d; color:#e0bb90; }
+  .tag.HT { background:#4a2d2d; color:#e09090; }
+  .tag.LT { background:#2d3d4a; color:#90c4e0; }
+  .tag.edits { background:#44406a; color:#c0baf5; }
+  .tag.master { background:#2f3a52; color:#9db6e8; }
+  .lay { display:inline-block; min-width:32px; font-weight:600; color:#8a919c; }
+  .file.isMaster .lay { color:#9db6e8; }
+  #main { flex:1; display:flex; flex-direction:column; padding:10px 14px; overflow-y:auto; min-width:0; }
+  #topbar { display:flex; gap:14px; align-items:center; flex-wrap:wrap; margin-bottom:8px; }
+  #topbar .grp { display:flex; gap:6px; align-items:center; background:#1b1e24;
+                 padding:5px 9px; border-radius:7px; }
+  button { background:#2b303a; color:#d8dbe0; border:1px solid #3a4150; border-radius:5px;
+           padding:4px 10px; cursor:pointer; font-size:12px; }
+  button:hover { background:#353c49; }
+  button.primary { background:#3252c0; border-color:#3f63e0; color:#fff; }
+  button.primary:hover { background:#3b5cd4; }
+  input[type=number] { width:64px; background:#12141a; color:#d8dbe0; border:1px solid #3a4150;
+                       border-radius:4px; padding:3px 5px; }
+  label { user-select:none; }
+  #stage { display:flex; gap:12px; align-items:flex-start; flex-wrap:wrap; }
+  #view { position:relative; flex:1 1 420px; min-width:320px; }
+  #linePane { flex:1 1 420px; min-width:320px; position:relative; }
+  #cv { image-rendering:pixelated; border:1px solid #2a2e36; border-radius:4px; cursor:crosshair;
+        display:block; width:100%; height:auto; }
+  #lineplot { border:1px solid #2a2e36; border-radius:4px; display:block;
+              width:100%; height:auto; cursor:crosshair; background:#101319; }
+  #globalPane { margin-top:10px; }
+  #globalRow { display:flex; gap:12px; align-items:flex-start; flex-wrap:wrap; }
+  #globalRow2 { margin-top:12px; }
+  .globalCol { flex:1 1 460px; min-width:340px; }
+  #globalPlotLT, #globalPlotHT, #globalPlot2 { border:1px solid #2a2e36;
+                border-radius:4px; display:block; width:100%; height:auto;
+                background:#101319; }
+  #combinedInfo, #ltInfo, #htInfo { font-size:11px; color:#8a919c; font-weight:400; }
+  .paneLabel { font-size:11px; color:#78808c; margin:0 0 4px 2px;
+               display:flex; gap:10px; align-items:baseline; flex-wrap:wrap; }
+  .paneLabel b { color:#aab3c0; font-weight:600; }
+  .paneLabel .hint { color:#5f6773; }
+  #lineBadge { font-size:13px; font-weight:700; }
+  #lineBadge small { font-size:11px; font-weight:400; color:#78808c; }
+  #lineErr { color:#ff4d5e; font-weight:600; }
+  #spanInfo { font-size:11px; color:#e0bb90; }
+  #autoCount { color:#8fc7f2; }
+  #lineErr.none { color:#5a8f6a; font-weight:400; }
+  #timeline { display:block; width:100%; height:46px; margin-top:8px; cursor:pointer;
+              border:1px solid #2a2e36; border-radius:4px; }
+  #plot { display:block; width:100%; height:300px; margin-top:8px; border:1px solid #2a2e36;
+          border-radius:4px; }
+  #info { margin-top:8px; font-family:ui-monospace, monospace; font-size:12px;
+          background:#1b1e24; padding:8px 10px; border-radius:7px; white-space:pre-wrap; min-height:52px; }
+  .flag { display:inline-block; padding:0 6px; border-radius:3px; margin-right:5px; font-size:11px; }
+  .sev-err  { background:#5a2430; color:#ff9daa; }
+  .sev-warn { background:#54401e; color:#ffce7a; }
+  .sev-info { background:#233a4e; color:#8fc7f2; }
+  .sev-man  { background:#3d3564; color:#c9bfff; }
+  .sev-ok   { background:#1f4030; color:#8fe0b0; }
+  .sev-del  { background:#472e36; color:#d9a7b4; }
+  #imposeInfo { font-size:11px; color:#8a919c; }
+  #calInfo { font-size:11px; color:#8a919c; }
+  #preNote { font-size:11px; color:#8a919c; cursor:help; }
+  #preNote.custom { color:#e0bb90; }
+  #calInfo.warn { color:#e0bb90; }
+  #imposeInfo.on { color:#9db6e8; }
+  #legend { font-size:11px; color:#8a919c; margin-top:4px; }
+  #legend span { margin-right:12px; }
+  .dot { display:inline-block; width:9px; height:9px; border-radius:2px; margin-right:4px; vertical-align:-1px; }
+  #loading { position:absolute; inset:0; display:none; align-items:center; justify-content:center;
+             background:rgba(10,12,16,.75); color:#fff; font-size:15px; border-radius:4px; z-index:5; }
+  kbd { background:#2b303a; border:1px solid #3a4150; border-radius:3px; padding:0 4px; font-size:11px; }
+  #help { font-size:11px; color:#78808c; margin-top:6px; }
+</style>
+</head>
+<body>
+<div id="sidebar">
+  <h1>Laser Spot Tracker</h1>
+  <div class="pane masters">
+    <div class="paneHead">Master files <span class="count" id="masterCount"></span></div>
+    <div id="filelist" class="list">loading…</div>
+  </div>
+  <div class="pane family">
+    <div class="paneHead">Layers <span class="count" id="familyCount"></span>
+      <span class="sub" id="familyOf">select a master file</span></div>
+    <div id="familylist" class="list"><div class="empty">—</div></div>
+  </div>
+</div>
+<div id="main">
+  <div id="topbar">
+    <div class="grp">
+      <button id="play">▶</button>
+      <label>fps <input type="number" id="fps" value="30" min="1" max="120" step="5"></label>
+    </div>
+    <div class="grp">
+      <button id="prevFlag" title="previous frame needing review (p)">⇤ flag</button>
+      <button id="nextFlag" title="next frame needing review (n)">flag ⇥</button>
+      <span id="reviewCount" style="color:#8a919c"></span>
+    </div>
+    <div class="grp">
+      <label><input type="checkbox" id="fErr" checked> errors</label>
+      <label><input type="checkbox" id="fWarn" checked> warnings</label>
+      <label><input type="checkbox" id="fInfo"> info</label>
+    </div>
+    <div class="grp">
+      <label>min <input type="number" id="vmin" value="600" step="100"></label>
+      <label>max <input type="number" id="vmax" value="15200" step="100"></label>
+      <label><input type="checkbox" id="logscale"> log</label>
+      <button id="resetC" title="reset to the file's global range">reset</button>
+    </div>
+    <div class="grp">
+      <label title="show intensities as temperature using the calibration table for this camera configuration"><input type="checkbox" id="tempMode"> °C</label>
+      <label title="assumed emissivity; between the tabulated values 1/T is interpolated against ln(emissivity)">ε
+        <input type="number" id="emis" min="0.1" max="0.6" step="0.05" value="0.35" style="width:56px"></label>
+      <label title="pixels above this temperature are counted as melt pool; on LT, whose table stops far below it, the saturated pixels are counted instead">melt
+        <input type="number" id="meltT" min="200" max="4000" step="10" value="1620" style="width:64px"> °C</label>
+      <label title="frames between reading the 5x5 square and the laser reaching that spot; the default is measured per condition">pre
+        <input type="number" id="preOff" min="0" max="40" step="1" value="2" style="width:48px"> fr</label>
+      <label title="Width of the square read for pre-heat, in camera pixels. Must be odd so it centres on the tracked pixel — an even width sits half a pixel off the track and biases every reading the same way. One pixel is about 42 µm here, so 5 px is roughly 210 µm across; this is the measurement's own footprint, the thing the simulated region's width is meant to match. Changing it computes into its own file, so results at other widths are never overwritten.">width
+        <input type="number" id="preW" min="1" max="41" step="2" value="5" style="width:48px"> px
+        <span class="hint" id="preWum"></span></label>
+      <label title="draw the square that this frame supplies a pre-heat reading for"><input type="checkbox" id="showPre" checked> box</label>
+      <span id="preNote" title="Default frames read ahead of the laser, per condition:&#10;  HT uni  500 mm/s → 2 fr    HT uni  700 mm/s → 2 fr&#10;  HT bidi 500 mm/s → 1 fr    HT bidi 700 mm/s → 1 fr&#10;  LT uni  500 mm/s → 3 fr    LT uni  700 mm/s → 2 fr&#10;  LT bidi 500 mm/s → 3 fr    LT bidi 700 mm/s → 2 fr&#10;The unidirectional offsets were measured as the last frame before the 5×5 mean starts rising into the laser, at the 90th percentile over several hundred points per condition. HT bidirectional was set to 1 fr by hand."></span>
+      <span id="calInfo"></span>
+    </div>
+    <div class="grp">
+      <label><input type="checkbox" id="showTrail" checked> trail</label>
+      <label><input type="checkbox" id="showRef"> reference</label>
+      <label><input type="checkbox" id="showCent" checked> centroid</label>
+    </div>
+    <div class="grp">
+      <label>blob thr <input type="number" id="blobFrac" value="0.9" min="0.3" max="0.98" step="0.05"></label>
+      <label>on thr <input type="number" id="onFrac" value="0.55" min="0.1" max="0.95" step="0.05"></label>
+      <label title="enforce equal line length, parallelism, and the -1 px/line hatch step"><input type="checkbox" id="cleanup" checked> cleanup</label>
+      <button id="retrack">re-track</button>
+    </div>
+    <div class="grp">
+      <label title="0 detaches the points from every line">line
+        <input type="number" id="lineNo" min="0" max="57" step="1" value="1" style="width:52px"></label>
+      <button id="assignLine" title="attach the selected frames to that line">⇢ assign</button>
+      <label title="the whole stretch of frames around this one that share its current line"><input type="checkbox" id="assignRun" checked> run</label>
+      <button id="lineStart" title="mark this frame as the start of that line">⇤ start</button>
+      <button id="lineEnd" title="mark this frame as the end of that line; with both set, the line is redefined to span them">end ⇥</button>
+      <button id="autoLines" title="give a line to the points the fit left out, where it can be worked out safely; anything you set by hand is left alone">⟳ auto-assign</button>
+      <button id="clearMarks" title="delete every line assignment you set by hand on this file, so auto-assign can run clean. Line indexing only — tracked points, manual points and deletions are not touched">✕ hand marks</button>
+      <span id="spanInfo"></span>
+    </div>
+    <div class="grp">
+      <button id="globalPre" title="project this master's track onto every layer of the set, read the pre-heat square in each, and pool them">∑ global temperatures</button>
+      <button id="impose" title="copy the master file's reviewed track onto this file, aligned in time and position">⇩ master track</button>
+      <button id="unimpose" title="remove the imposed track and go back to this file's own tracking">✕</button>
+      <span id="imposeInfo"></span>
+    </div>
+    <div class="grp">
+      <button id="accept" title="mark frame as reviewed-OK (a)">✓ accept</button>
+      <button id="clearPt" title="remove manual point (c)">✕ manual</button>
+      <button id="delPt" title="delete/restore the tracked point of this frame (d); Shift+D deletes from here to the end of the tracked run — e.g. a cooling tail">🗑 point</button>
+      <button id="export" class="primary">Export CSV</button>
+      <button id="exportLines" class="primary" title="57-column array: 1-19 big, 20-38 medium, 39-57 small; NaN = untracked">Export lines</button>
+    </div>
+  </div>
+  <div id="stage">
+    <div id="view">
+      <div class="paneLabel"><b>raw frame</b></div>
+      <canvas id="cv" width="1024" height="512"></canvas>
+      <div id="loading">loading file…</div>
+    </div>
+    <div id="linePane">
+      <div class="paneLabel">
+        <b>scan lines</b>
+        <span id="lineBadge"></span>
+        <span id="unlined"></span>
+        <span id="lineErr"></span>
+        <span id="autoCount"></span>
+        <span class="hint">click a point to jump to its frame · shift-click to pick its line
+          · ● line start · ○ line end</span>
+      </div>
+      <canvas id="lineplot" width="1024" height="512"></canvas>
+    </div>
+  </div>
+  <div id="globalPane" style="display:none">
+    <div class="paneLabel">
+      <b>global pre-heat</b>
+      <span id="globalInfo"></span>
+      <label>sample
+        <select id="globalZone">
+          <option value="0">big (lines 1–19)</option>
+          <option value="1">medium (lines 20–38)</option>
+          <option value="2">small (lines 39–57)</option>
+        </select></label>
+      <label title="only the conversion changes — the pooled counts are not recomputed">ε
+        <input type="number" id="globalEm" min="0.1" max="0.6" step="0.05" value="0.35" style="width:56px"></label>
+      <label title="a layer's reading counts towards a point only if at least this share of its 25 pixels is inside the calibration; applied to the stored readings, so no file is read again">min valid
+        <input type="number" id="globalMinValid" min="0" max="100" step="5" value="80" style="width:56px"> %</label>
+      <span class="hint">median over the layers that clear it</span>
+    </div>
+    <div id="globalRow">
+      <div class="globalCol">
+        <div class="paneLabel"><b>LT</b> <span id="ltInfo"></span></div>
+        <canvas id="globalPlotLT" width="1024" height="512"></canvas>
+      </div>
+      <div class="globalCol">
+        <div class="paneLabel"><b>HT</b> <span id="htInfo"></span></div>
+        <canvas id="globalPlotHT" width="1024" height="512"></canvas>
+      </div>
+    </div>
+    <div id="globalRow2">
+      <div class="paneLabel"><b>HT + LT combined</b>
+        <span id="combinedInfo"></span></div>
+      <canvas id="globalPlot2" width="1024" height="512"></canvas>
+    </div>
+  </div>
+  <canvas id="timeline" width="1600" height="46"></canvas>
+  <canvas id="plot" width="1600" height="300"></canvas>
+  <div id="legend">
+    <span><span class="dot" style="background:#3f8f4f"></span>tracked</span>
+    <span><span class="dot" style="background:#d43a4f"></span>error flag</span>
+    <span><span class="dot" style="background:#d49a2a"></span>warning flag</span>
+    <span><span class="dot" style="background:#3d78c2"></span>info flag</span>
+    <span><span class="dot" style="background:#8a7de0"></span>manual point</span>
+    <span><span class="dot" style="background:#2ad4a0"></span>accepted</span>
+    <span><span class="dot" style="background:#7d5560"></span>deleted</span>
+    <span><span class="dot" style="background:#3a3f48"></span>laser off</span>
+    <span><span class="dot" style="background:#e8eaed"></span>not in a line</span>
+    <span><span class="dot" style="background:#7ad4ff"></span>pre-heat square</span>
+  </div>
+  <div id="info">select a file on the left</div>
+  <div id="help">
+    <kbd>←</kbd>/<kbd>→</kbd> step · <kbd>⇧</kbd>+<kbd>←</kbd>/<kbd>→</kbd> ×20 ·
+    <kbd>space</kbd> play · <kbd>n</kbd>/<kbd>p</kbd> next/prev flagged ·
+    <kbd>a</kbd> accept · <kbd>c</kbd> clear manual ·
+    <kbd>d</kbd> delete/restore point · <kbd>⇧</kbd>+<kbd>D</kbd> delete to end of run ·
+    click image = set manual front point for this frame
+  </div>
+</div>
+<script>
+"use strict";
+const NY = 128, NX = 256, SCALE = 4;
+const SEV = { no_spot:"err", glitch:"err", jump:"err", no_dir:"err", lost:"err",
+              elongated:"warn", multi:"warn", edge:"warn", turn:"warn",
+              speed:"warn", corrected:"warn",
+              slow:"info", dim:"info", flyback:"info", no_line:"info",
+              trim:"info", align:"info" };
+const ZONES = ["big (6 mm)", "medium (4 mm)", "small (2 mm)"];
+const state = {
+  file:null, dir:null, fileid:null, familyOf:null,
+  n:0, z:0, playing:false, data:null, ref:null,
+  cache:new Map(), pending:new Map(), gen:0, timer:null,
+  span:{line:null, start:null, end:null},   // half-built line extent
+  cal:null,                                 // count <-> temperature table
+  melt:null,                                // per-frame pixels above melting
+  pre:null,                                 // pre-heat temperature per frame
+  global:null,                              // pooled pre-heat over the set
+  globalComp:null,                          // the same for the HT/LT partner
+};
+const $ = id => document.getElementById(id);
+const cv = $("cv"), ctx = cv.getContext("2d");
+const tl = $("timeline"), tctx = tl.getContext("2d");
+const pl = $("plot"), pctx = pl.getContext("2d");
+const lp = $("lineplot"), lctx = lp.getContext("2d");
+// the scan-line plot is redrawn only when the track changes; the moving marker
+// is composited over a cached copy so playback stays cheap
+const lineLayer = document.createElement("canvas");
+lineLayer.width = lp.width; lineLayer.height = lp.height;
+const llctx = lineLayer.getContext("2d");
+const LS = lp.width / NX;               // same scale as the raw view
+const UNLINED = "#e8eaed";
+const img = new ImageData(NX, NY);
+const off = document.createElement("canvas"); off.width = NX; off.height = NY;
+const offctx = off.getContext("2d");
+
+// iron colormap LUT
+const LUT = [];
+{
+  const stops = [[0,0,0],[40,0,80],[140,20,110],[220,60,50],[255,140,0],[255,220,60],[255,255,255]];
+  for (let i=0;i<256;i++){
+    const t = i/255*(stops.length-1), k = Math.min(stops.length-2, Math.floor(t)), f = t-k;
+    LUT.push([0,1,2].map(c => Math.round(stops[k][c]*(1-f)+stops[k+1][c]*f)));
+  }
+}
+
+async function api(path, body){
+  const r = await fetch(path, body ? {method:"POST", headers:{"Content-Type":"application/json"},
+                                      body:JSON.stringify(body)} : undefined);
+  return r.json();
+}
+
+// ---------- file lists ----------
+function markActive(){
+  document.querySelectorAll(".file").forEach(e =>
+    e.classList.toggle("active",
+      e.dataset.name === state.file && e.dataset.dir === state.dir));
+}
+
+async function loadFileList(){
+  const files = await api("/api/files");
+  $("masterCount").textContent = files.length ? `(${files.length})` : "";
+  $("filelist").innerHTML = "";
+  for (const f of files){
+    const d = document.createElement("div");
+    d.className = "file"; d.dataset.name = f.name; d.dataset.dir = "master";
+    let tags = "";
+    for (const [k,v] of Object.entries(f.tags))
+      tags += `<span class="tag ${v.split(" ")[0]}">${v}</span>`;
+    if (f.has_edits) tags += `<span class="tag edits">edits</span>`;
+    d.innerHTML = `<div class="fn">${f.name}</div>${tags}`;
+    d.onclick = () => loadFile(f.name, "master", true);
+    $("filelist").appendChild(d);
+  }
+}
+
+// the other layers of the selected master file's parameter set
+async function loadFamily(master){
+  state.familyOf = master;
+  $("familyOf").textContent = master;
+  $("familyCount").textContent = "";
+  $("familylist").innerHTML = `<div class="empty">loading…</div>`;
+  const d = await api("/api/family?file=" + encodeURIComponent(master));
+  if (state.familyOf !== master) return;      // a newer selection won the race
+  $("familyCount").textContent = `(${d.files.length})`;
+  $("familylist").innerHTML = "";
+  if (!d.files.length){
+    $("familylist").innerHTML = `<div class="empty">no other layers found</div>`;
+    return;
+  }
+  for (const f of d.files){
+    const e = document.createElement("div");
+    e.className = "file" + (f.master ? " isMaster" : "");
+    e.dataset.name = f.name; e.dataset.dir = f.dir;
+    let tags = f.master ? `<span class="tag master">master</span>` : "";
+    if (f.has_edits) tags += `<span class="tag edits">edits</span>`;
+    e.innerHTML = `<div class="fn"><span class="lay">${f.layer==null?"—":"L"+f.layer}</span>`
+                + `${f.name}</div>${tags}`;
+    e.onclick = () => loadFile(f.name, f.dir, false);
+    $("familylist").appendChild(e);
+  }
+  markActive();
+}
+
+async function loadFile(name, where, refreshFamily){
+  where = where || "master";
+  state.file = name; state.dir = where;
+  markActive();
+  if (refreshFamily) loadFamily(name);
+  $("loading").style.display = "flex";
+  state.gen++;                      // invalidate in-flight fetches of the old file
+  state.cache.clear(); state.pending.clear();
+  const d = await api("/api/load", {file:name, dir:where});
+  applyResults(d);
+  state.file = name; state.dir = d.dir; state.fileid = d.fileid; state.ref = d.ref;
+  $("showRef").disabled = !d.ref;
+  await loadCalibration();
+  loadMelt();
+  if (d.preheat_offset) $("preOff").value = d.preheat_offset;
+  updatePreNote();
+  loadPreheat();
+  loadSavedGlobal();
+  if (d.meta){
+    $("vmin").value = Math.floor(d.meta.bg*0.9);
+    $("vmax").value = Math.ceil(d.meta.high*1.01);
+    if (inTemp()){
+      const a = toTempClamp(+$("vmin").value), b = toTempClamp(+$("vmax").value);
+      if (a !== null) $("vmin").value = a.toFixed(0);
+      if (b !== null) $("vmax").value = b.toFixed(0);
+    }
+  }
+  $("blobFrac").value = d.params.blob_frac;
+  $("onFrac").value = d.params.on_frac;
+  $("cleanup").checked = d.params.clean !== false;
+  $("loading").style.display = "none";
+  // jump to first laser-on frame
+  state.z = Math.max(0, d.on.indexOf(1));
+  seek(state.z);
+}
+
+function updateImpose(){
+  const d = state.data || {};
+  const isMaster = state.dir === "master";
+  $("globalPre").disabled = !isMaster || !d.config;
+  if (!isMaster){ $("globalPane").style.display = "none"; state.global = null; }
+  $("globalPre").title = state.global
+    ? "recompute and replace the saved result for this parameter set"
+    : "project this master's track onto every layer of the set, read the pre-heat square in each, and pool them";
+  const has = !!d.imposed;
+  $("impose").disabled = isMaster || !d.master;
+  $("unimpose").disabled = !has;
+  $("unimpose").style.display = has ? "" : "none";
+  const i = $("imposeInfo");
+  i.classList.toggle("on", has);
+  if (has){
+    const m = d.imposed;
+    const pct = m.pairs ? Math.round(100 * m.inliers / m.pairs) : 0;
+    i.textContent = `from ${m.master.split("_")[0]} · Δt ${m.dt > 0 ? "+" : ""}${m.dt} fr`
+      + ` · Δx ${m.dx} Δy ${m.dy} px · ${m.frames.length} pts`
+      + (m.nlines ? ` · ${m.nlines} lines carried over` : "")
+      + ` · stops at frame ${m.stop}`
+      + (m.offspot ? ` · ${m.offspot} off-spot` : "")
+      + ` · agrees with ${pct}% of own track (${m.resid} px)`;
+  } else if (isMaster){
+    i.textContent = "master file";
+  } else {
+    i.textContent = d.master ? "" : "no master file";
+  }
+}
+
+function applyResults(d){
+  state.data = d; state.n = d.n; state.meta = d.meta;
+  state.edits = {}; for (const [k,v] of Object.entries(d.edits)) state.edits[+k] = v;
+  state.accepted = new Set(d.accepted);
+  state.deleted = new Set(d.deleted || []);
+  state.span = {line:null, start:null, end:null};
+  updateSpanInfo();
+  updateImpose();
+  buildReview(); drawTimeline(); drawPlot(); drawLines();
+}
+
+// ---------- review list (flag stepping) ----------
+function frameSeverity(z){
+  const d = state.data;
+  if (!d) return null;
+  if (state.edits[z]) return "man";
+  if (state.deleted && state.deleted.has(z)) return "del";
+  if (state.accepted.has(z)) return "ok";
+  let best = null;
+  for (const f of d.flags[z]){
+    const s = SEV[f] || "info";
+    if (s==="err") return "err";
+    if (s==="warn") best = best==="warn" ? best : "warn";
+    else if (!best) best = "info";
+  }
+  return best;
+}
+function needsReview(z){
+  const s = frameSeverity(z);
+  if (s==="man"||s==="ok"||s==="del"||s===null) return false;
+  return (s==="err" && $("fErr").checked) || (s==="warn" && $("fWarn").checked) ||
+         (s==="info" && $("fInfo").checked);
+}
+function buildReview(){
+  state.review = [];
+  for (let z=0; z<state.n; z++) if (needsReview(z)) state.review.push(z);
+  $("reviewCount").textContent = state.review.length + " to review";
+}
+function stepFlag(dir){
+  if (!state.review.length) return;
+  let t;
+  if (dir>0) t = state.review.find(z => z>state.z);
+  else { const c = state.review.filter(z => z<state.z); t = c[c.length-1]; }
+  if (t===undefined) t = dir>0 ? state.review[0] : state.review[state.review.length-1];
+  seek(t);
+}
+
+// ---------- frame fetch + render ----------
+function fetchFrame(z){
+  if (state.cache.has(z)) return Promise.resolve(state.cache.get(z));
+  // a frame already being fetched (e.g. by prefetch) must still be awaitable,
+  // otherwise seeking onto it would skip the redraw and show a stale frame
+  if (state.pending.has(z)) return state.pending.get(z);
+  const gen = state.gen;
+  const p = (async () => {
+    try {
+      const r = await fetch("/api/frame/"+z+"?f="+encodeURIComponent(state.fileid));
+      if (!r.ok) return null;               // file switched mid-request
+      const buf = new Uint16Array(await r.arrayBuffer());
+      if (gen !== state.gen) return null;   // a different file was loaded
+      if (state.cache.size > 800){  // keep memory bounded
+        const it = state.cache.keys();
+        for (let i=0;i<100;i++) state.cache.delete(it.next().value);
+      }
+      state.cache.set(z, buf);
+      return buf;
+    } finally {
+      state.pending.delete(z);
+    }
+  })();
+  state.pending.set(z, p);
+  return p;
+}
+
+function renderFrame(buf){
+  // fixed range across all frames (from the file's global stats) so playback
+  // doesn't flicker; adjust min/max manually or hit reset
+  let [lo, hi] = limitsInCounts();
+  if (hi<=lo) hi = lo+1;
+  const log = $("logscale").checked;
+  const llo = Math.log1p(lo), lhi = Math.log1p(hi);
+  const px = img.data;
+  for (let i=0;i<buf.length;i++){
+    const v = buf[i];
+    let t = log ? (Math.log1p(v)-llo)/(lhi-llo) : (v-lo)/(hi-lo);
+    t = t<0?0:t>1?1:t;
+    const c = LUT[(t*255)|0], j = i*4;
+    px[j]=c[0]; px[j+1]=c[1]; px[j+2]=c[2]; px[j+3]=255;
+  }
+  offctx.putImageData(img, 0, 0);
+  ctx.imageSmoothingEnabled = false;
+  ctx.drawImage(off, 0, 0, cv.width, cv.height);
+  drawOverlay();
+}
+
+function drawOverlay(){
+  const d = state.data, z = state.z;
+  if (!d) return;
+  const S = SCALE;
+  // trail of front points
+  if ($("showTrail").checked){
+    ctx.lineWidth = 1.5;
+    ctx.strokeStyle = "rgba(120,255,170,0.6)";
+    ctx.beginPath();
+    let started = false;
+    for (let k=Math.max(0,z-60); k<=z; k++){
+      const p = pointAt(k);
+      if (!p){ started=false; continue; }
+      if (!started){ ctx.moveTo(p.x*S+S/2, p.y*S+S/2); started=true; }
+      else ctx.lineTo(p.x*S+S/2, p.y*S+S/2);
+    }
+    ctx.stroke();
+  }
+  // reference CSV point
+  if ($("showRef").checked && state.ref){
+    const rp = state.ref.points.find(p => p.z-1 === z || p.z === z);
+    if (rp){
+      ctx.strokeStyle = "#4fd4ff"; ctx.lineWidth = 1.5;
+      ctx.strokeRect(rp.x*S+S/2-7, rp.y*S+S/2-7, 14, 14);
+    }
+  }
+  // centroid
+  if ($("showCent").checked && d.cx[z]!==null){
+    ctx.fillStyle = "rgba(255,255,255,0.85)";
+    ctx.beginPath(); ctx.arc(d.cx[z]*S+S/2, d.cy[z]*S+S/2, 3, 0, 7); ctx.fill();
+  }
+  // front point (manual overrides auto)
+  drawPreheatBox();
+  const p = pointAt(z);
+  if (p){
+    ctx.strokeStyle = p.manual ? "#b09aff" : "#6aff9e";
+    ctx.lineWidth = 2;
+    const X = p.x*S+S/2, Y = p.y*S+S/2;
+    ctx.beginPath();
+    ctx.moveTo(X-10,Y); ctx.lineTo(X-3,Y); ctx.moveTo(X+3,Y); ctx.lineTo(X+10,Y);
+    ctx.moveTo(X,Y-10); ctx.lineTo(X,Y-3); ctx.moveTo(X,Y+3); ctx.lineTo(X,Y+10);
+    ctx.stroke();
+    ctx.beginPath(); ctx.arc(X, Y, 12, 0, 7); ctx.stroke();
+    // direction arrow
+    if (!p.manual && d.dirx[z]!==null && (d.dirx[z]||d.diry[z])){
+      ctx.strokeStyle = "rgba(255,255,255,0.55)";
+      ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.moveTo(X, Y);
+      ctx.lineTo(X+d.dirx[z]*22, Y+d.diry[z]*22); ctx.stroke();
+    }
+  } else if (state.deleted && state.deleted.has(z)){
+    // deleted: show where the rejected point was, so it can be checked/undone
+    const gx = state.edits[z] ? state.edits[z].x : d.x[z];
+    const gy = state.edits[z] ? state.edits[z].y : d.y[z];
+    if (gx !== null && gx !== undefined){
+      const X = gx*S+S/2, Y = gy*S+S/2;
+      ctx.strokeStyle = "#9b6b78"; ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(X-7,Y-7); ctx.lineTo(X+7,Y+7);
+      ctx.moveTo(X+7,Y-7); ctx.lineTo(X-7,Y+7);
+      ctx.stroke();
+    }
+  }
+}
+
+// the square this frame supplies a reading for sits at the tracked position of
+// frame z+offset, so on this frame it is still ahead of the laser
+function drawPreheatBox(){
+  const p = state.pre;
+  if (!p || !p.at || !$("showPre").checked) return;
+  const z = state.z + (p.offset || 0);
+  const a = z < p.at.length ? p.at[z] : null;
+  if (!a) return;
+  const S = SCALE, half = (p.half || 2);
+  const x0 = (a[0]-half)*S, y0 = (a[1]-half)*S, w = (2*half+1)*S;
+  ctx.save();
+  ctx.strokeStyle = (p.valid && p.valid[z] >= 50) ? "#7ad4ff" : "#9aa3ae";
+  ctx.setLineDash([4,3]); ctx.lineWidth = 1.5;
+  ctx.strokeRect(x0, y0, w, w);
+  ctx.restore();
+}
+
+function pointAt(z){
+  const d = state.data;
+  if (state.edits[z]) return {x:state.edits[z].x, y:state.edits[z].y, manual:true};
+  if (state.deleted && state.deleted.has(z)) return null;
+  if (d && d.x[z]!==null && d.x[z]!==undefined) return {x:d.x[z], y:d.y[z], manual:false};
+  return null;
+}
+
+async function seek(z){
+  z = Math.max(0, Math.min(state.n-1, z));
+  state.z = z;
+  const buf = await fetchFrame(z);
+  if (buf && state.z===z) renderFrame(buf);
+  for (let k=1;k<=8;k++) if (z+k<state.n && !state.cache.has(z+k)) fetchFrame(z+k);
+  drawTimelineCursor(); drawPlot(); drawLineCursor(); updateInfo();
+  // on a point the fit left out, offer the line it sits closest to
+  if (pointAt(z) && !lineAt(z) && document.activeElement !== $("lineNo")){
+    const l = nearestLine(z);
+    if (l && +$("lineNo").value !== l){ $("lineNo").value = l; drawLines(); }
+  }
+}
+
+// ---------- timeline ----------
+const sevColor = { err:"#d43a4f", warn:"#d49a2a", info:"#3d78c2", man:"#8a7de0",
+                   ok:"#2ad4a0", del:"#7d5560", tracked:"#3f8f4f", off:"#3a3f48" };
+function drawTimeline(){
+  if (!state.data) return;
+  const W = tl.width, H = tl.height, n = state.n;
+  tctx.clearRect(0,0,W,H);
+  for (let x=0; x<W; x++){
+    const z0 = Math.floor(x/W*n), z1 = Math.max(z0+1, Math.floor((x+1)/W*n));
+    let best = null;                       // worst severity in this pixel column
+    const rank = {err:7, man:6, warn:5, info:4, del:3, ok:2, tracked:1, off:0};
+    for (let z=z0; z<z1; z++){
+      let s = frameSeverity(z);
+      if (s===null) s = state.data.on[z] ? "tracked" : "off";
+      if (best===null || rank[s]>rank[best]) best = s;
+    }
+    tctx.fillStyle = sevColor[best];
+    tctx.fillRect(x, 8, 1, H-16);
+  }
+  // tick marks at scan-line starts
+  if (state.data.line){
+    tctx.fillStyle = "rgba(255,255,255,0.7)";
+    let prev = null;
+    for (let z=0; z<n; z++){
+      const l = state.data.line[z];
+      if (l!==null && l!==prev) tctx.fillRect(z/n*W, 0, 1, 6);
+      if (l!==null) prev = l;
+    }
+  }
+  drawTimelineCursor(true);
+}
+function drawTimelineCursor(skipRedraw){
+  if (!state.data) return;
+  if (!skipRedraw) drawTimeline();
+  const x = state.z/state.n*tl.width;
+  tctx.fillStyle = "#fff";
+  tctx.fillRect(x-1, 0, 2, tl.height);
+}
+
+// ---------- plot x(t), y(t) ----------
+function drawPlot(){
+  const d = state.data; if (!d) return;
+  const W = pl.width, H = pl.height;
+  pctx.clearRect(0,0,W,H);
+  pctx.fillStyle = "#171a20"; pctx.fillRect(0,0,W,H);
+  const band = H/4;
+  const draw = (ymax, y0, hh, color, label, valueOf) => {
+    pctx.strokeStyle = color; pctx.lineWidth = 1;
+    pctx.beginPath();
+    let open = false;
+    for (let z=0; z<state.n; z++){
+      const v = valueOf(z);
+      if (v===null || v===undefined){ open=false; continue; }
+      const X = z/state.n*W, Y = y0+hh - v/ymax*hh;
+      if (!open){ pctx.moveTo(X,Y); open=true; } else pctx.lineTo(X,Y);
+    }
+    pctx.stroke();
+    pctx.fillStyle = color; pctx.font = "11px monospace";
+    pctx.fillText(label, 6, y0+12);
+  };
+  draw(NX, 0, band-4, "#6aff9e", "x", z => { const p = pointAt(z); return p ? p.x : null; });
+  draw(NY, band+2, band-4, "#ffb36a", "y", z => { const p = pointAt(z); return p ? p.y : null; });
+
+  // third band: melt pool area, or why there is none
+  const m = state.melt, y0 = 2*band+2, hh = band-4;
+  if (m && m.area){
+    let mx = 0;
+    for (const v of m.area) if (v > mx) mx = v;
+    mx = mx || 1;
+    const col = m.mode === "saturated" ? "#e08a6a" : "#f26fd0";
+    draw(mx, y0, hh, col, "", z => (z < m.area.length ? m.area[z] : null));
+    pctx.fillStyle = col; pctx.font = "11px monospace";
+    pctx.fillText(m.mode === "saturated" ? "sat px" : "melt px", 6, y0+12);
+    pctx.fillStyle = "#78808c";
+    pctx.fillText(`${m.label}  ·  peak ${mx} px`, 60, y0+12);
+  } else {
+    pctx.fillStyle = "#5f6773"; pctx.font = "11px monospace";
+    pctx.fillText("melt px", 6, y0+12);
+    pctx.fillText(m && m.error ? m.error : "no calibration for this file", 60, y0+12);
+  }
+
+  // fourth band: pre-heat temperature, with the share of usable pixels over it
+  const p = state.pre, py = 3*band+2, ph = band-4;
+  if (p && p.temp){
+    const vals = p.temp.filter(v => v !== null);
+    if (vals.length){
+      let tmin = Math.min(...vals), tmax = Math.max(...vals);
+      if (tmax - tmin < 1) tmax = tmin + 1;
+      draw(1, py, ph, "#7ad4ff", "", z =>
+        (p.temp[z] === null || p.temp[z] === undefined) ? null
+          : (p.temp[z] - tmin) / (tmax - tmin));
+      draw(100, py, ph, "#8fe0b0", "", z =>
+        (p.valid[z] === null || p.valid[z] === undefined) ? null : p.valid[z]);
+      pctx.fillStyle = "#7ad4ff"; pctx.font = "11px monospace";
+      pctx.fillText("pre °C", 6, py+12);
+      pctx.fillStyle = "#78808c";
+      pctx.fillText(`${tmin.toFixed(0)}–${tmax.toFixed(0)} °C at ε ${(+$("emis").value)}`
+                    + `, offset ${p.offset} fr`, 60, py+12);
+      pctx.fillStyle = "#8fe0b0";
+      pctx.fillText("valid % (0–100)", 6, py+ph-4);
+    } else {
+      pctx.fillStyle = "#5f6773"; pctx.font = "11px monospace";
+      pctx.fillText("pre °C", 6, py+12);
+      pctx.fillText("every square is outside the calibration window"
+                    + " — nothing readable at this emissivity", 60, py+12);
+    }
+  } else {
+    pctx.fillStyle = "#5f6773"; pctx.font = "11px monospace";
+    pctx.fillText("pre °C", 6, py+12);
+    pctx.fillText(p && p.error ? p.error : "no calibration for this file", 60, py+12);
+  }
+
+  pctx.strokeStyle = "#303540";
+  for (const y of [band, 2*band, 3*band]){
+    pctx.beginPath(); pctx.moveTo(0,y); pctx.lineTo(W,y); pctx.stroke();
+  }
+  const X = state.z/state.n*W;
+  pctx.strokeStyle = "rgba(255,255,255,0.8)";
+  pctx.beginPath(); pctx.moveTo(X,0); pctx.lineTo(X,H); pctx.stroke();
+}
+
+// ---------- counts <-> temperature ----------
+// The table gives temperature for a handful of emissivities. Between two of
+// them 1/T is interpolated against ln(eps): for a pyrometer that is what Wien's
+// law gives, and on the LT table -- where the 0.2 column exists and can be
+// checked -- it reproduces it to 2.6 K, against 90 K interpolating T linearly
+// in eps.
+function calCurve(){
+  const c = state.cal;
+  if (!c || !c.em.length) return null;
+  const want = Math.min(Math.max(+$("emis").value || 0.35, c.em[0]), c.em[c.em.length-1]);
+  let j = 1;
+  while (j < c.em.length - 1 && c.em[j] < want) j++;
+  const lo = c.em[j-1], hi = c.em[j];
+  const tl = c.temps[j-1], th = c.temps[j];
+  if (hi === lo) return tl.slice();
+  const w = (Math.log(want) - Math.log(lo)) / (Math.log(hi) - Math.log(lo));
+  return tl.map((v, i) => {
+    const a = 1/(v + 273.15), b = 1/(th[i] + 273.15);
+    return 1/(a + w*(b - a)) - 273.15;
+  });
+}
+
+function toTemp(count){
+  const c = state.cal;
+  if (!c || count === null || count === undefined) return null;
+  if (count < c.lo || count > c.hi) return null;      // outside the table
+  const cs = c.counts, cv = state.calCurve || (state.calCurve = calCurve());
+  if (!cv) return null;
+  let a = 0, b = cs.length - 1;
+  while (b - a > 1){ const m = (a + b) >> 1; if (cs[m] <= count) a = m; else b = m; }
+  const f = cs[b] === cs[a] ? 0 : (count - cs[a]) / (cs[b] - cs[a]);
+  return cv[a] + f * (cv[b] - cv[a]);
+}
+
+function toCount(temp){
+  const c = state.cal;
+  if (!c) return null;
+  const cv = state.calCurve || (state.calCurve = calCurve());
+  if (!cv) return null;
+  if (temp <= cv[0]) return c.lo;
+  if (temp >= cv[cv.length-1]) return c.hi;
+  let a = 0, b = cv.length - 1;
+  while (b - a > 1){ const m = (a + b) >> 1; if (cv[m] <= temp) a = m; else b = m; }
+  const f = cv[b] === cv[a] ? 0 : (temp - cv[a]) / (cv[b] - cv[a]);
+  return c.counts[a] + f * (c.counts[b] - c.counts[a]);
+}
+
+const inTemp = () => $("tempMode").checked && !!state.cal;
+
+// the contrast bounds are display limits, not measurements: if one lies off
+// the end of the table, clamp it into the window rather than leave a count
+// sitting in a field that now reads degrees
+function toTempClamp(count){
+  const c = state.cal;
+  if (!c) return null;
+  return toTemp(Math.min(Math.max(count, c.lo), c.hi));
+}
+
+// the intensity fields hold whichever unit is selected; rendering always wants
+// counts, because the tracking and the image are raw
+function limitsInCounts(){
+  let lo = +$("vmin").value, hi = +$("vmax").value;
+  if (inTemp()){
+    const a = toCount(lo), b = toCount(hi);
+    if (a !== null && b !== null){ lo = a; hi = b; }
+  }
+  return [lo, hi];
+}
+
+function fmtIntensity(v){
+  if (v === null || v === undefined) return "–";
+  if (!inTemp()) return (+v).toFixed(0);
+  const t = toTemp(v);
+  if (t === null) return (+v).toFixed(0) + " cts (off table)";
+  return t.toFixed(0) + " \u00b0C";
+}
+
+async function loadCalibration(){
+  state.cal = null; state.calCurve = null;
+  const cfg = state.data && state.data.config;
+  if (!cfg){
+    $("calInfo").textContent = "no HT/LT marker — counts only";
+    $("calInfo").className = "warn";
+    $("tempMode").disabled = true;
+    return;
+  }
+  const c = await api("/api/calibration?config=" + encodeURIComponent(cfg));
+  if (c.error){
+    $("calInfo").textContent = c.error; $("calInfo").className = "warn";
+    $("tempMode").disabled = true; return;
+  }
+  state.cal = c; state.calCurve = null;
+  $("tempMode").disabled = false;
+  updateCalInfo();
+}
+
+function updateCalInfo(){
+  const c = state.cal;
+  if (!c) return;
+  const cv = state.calCurve || (state.calCurve = calCurve());
+  const miss = c.missing && c.missing.length
+    ? ` · ε ${c.missing.join(", ")} not measured, interpolated` : "";
+  let warn = "";
+  if (state.meta && state.meta.high > c.hi)
+    warn = ` · this file peaks at ${Math.round(state.meta.high)} cts, above the table`;
+  $("calInfo").className = warn ? "warn" : "";
+  $("calInfo").textContent = `${c.config} table · ${c.lo}–${c.hi} cts`
+    + ` = ${cv[0].toFixed(0)}–${cv[cv.length-1].toFixed(0)} °C${miss}${warn}`;
+}
+
+function setIntensityUnits(){
+  // move the current min/max across to the other unit so the view does not jump
+  const lo = +$("vmin").value, hi = +$("vmax").value;
+  state.calCurve = null;
+  if (inTemp()){
+    // clamping into the calibrated window loses range, so remember the counts
+    // and put them back if the fields are not touched while in degrees
+    const a = toTempClamp(lo), b = toTempClamp(hi);
+    if (a !== null) $("vmin").value = a.toFixed(0);
+    if (b !== null) $("vmax").value = b.toFixed(0);
+    state.rawLimits = {lo, hi, shown: [$("vmin").value, $("vmax").value]};
+    $("vmin").step = 10; $("vmax").step = 10;
+  } else if (state.cal){
+    const r = state.rawLimits;
+    const untouched = r && r.shown[0] === $("vmin").value
+                        && r.shown[1] === $("vmax").value;
+    if (untouched){
+      $("vmin").value = r.lo; $("vmax").value = r.hi;
+    } else {
+      const a = toCount(lo), b = toCount(hi);
+      if (a !== null) $("vmin").value = Math.round(a);
+      if (b !== null) $("vmax").value = Math.round(b);
+    }
+    state.rawLimits = null;
+    $("vmin").step = 100; $("vmax").step = 100;
+  }
+  if (state.cal) updateCalInfo();
+  seek(state.z);
+}
+
+$("tempMode").onchange = setIntensityUnits;
+$("emis").addEventListener("input", () => {
+  state.calCurve = null;
+  if (state.cal) updateCalInfo();
+  if (inTemp()) seek(state.z);
+  queueMelt();                    // the melt threshold moves with emissivity
+  queuePreheat();
+});
+
+// ---------- global pre-heat ----------
+// The server pools raw counts across every layer of the parameter set. Only
+// the count -> temperature step happens here, so changing the emissivity is
+// instant and never re-reads a file.
+const gpLT = $("globalPlotLT"), ltctx = gpLT.getContext("2d");
+const gpHT = $("globalPlotHT"), htctx = gpHT.getContext("2d");
+const gp2 = $("globalPlot2"), g2ctx = gp2.getContext("2d");
+
+// The global plots run a blue ramp across a sample: the first line, which had
+// nothing before it, is the palest, and the nineteenth the most saturated.
+// (The scan-line plot keeps its own distinct hues — there the point is to tell
+// neighbouring lines apart, not to read an order off them.)
+function sampleBlue(idx){
+  const f = Math.min(Math.max(idx / 18, 0), 1);
+  const h = 197 + 23 * f;                 // light cyan-blue -> deep blue
+  const s = 58 + 37 * f;
+  const l = 78 - 34 * f;
+  return `hsl(${h.toFixed(0)} ${s.toFixed(0)}% ${l.toFixed(0)}%)`;
+}
+
+// Both tables are needed for the combined plot, so they are kept per
+// configuration rather than only for the open file.
+state.cals = {};
+async function calFor(config){
+  if (!config) return null;
+  if (state.cals[config] !== undefined) return state.cals[config];
+  const c = await api("/api/calibration?config=" + encodeURIComponent(config));
+  state.cals[config] = c.error ? null : c;
+  return state.cals[config];
+}
+
+function curveOf(cal, em){
+  if (!cal || !cal.em.length) return null;
+  const want = Math.min(Math.max(em || 0.35, cal.em[0]), cal.em[cal.em.length-1]);
+  let j = 1;
+  while (j < cal.em.length - 1 && cal.em[j] < want) j++;
+  const lo = cal.em[j-1], hi = cal.em[j], tl = cal.temps[j-1], th = cal.temps[j];
+  if (hi === lo) return tl.slice();
+  const w = (Math.log(want) - Math.log(lo)) / (Math.log(hi) - Math.log(lo));
+  return tl.map((v, i) => {
+    const a = 1/(v + 273.15), b = 1/(th[i] + 273.15);
+    return 1/(a + w*(b - a)) - 273.15;
+  });
+}
+
+function tempOn(cal, curve, count){
+  if (!cal || !curve || count === null || count === undefined) return null;
+  if (count < cal.lo || count > cal.hi) return null;
+  const cs = cal.counts;
+  let a = 0, b = cs.length - 1;
+  while (b - a > 1){ const m = (a+b) >> 1; if (cs[m] <= count) a = m; else b = m; }
+  const f = cs[b] === cs[a] ? 0 : (count - cs[a]) / (cs[b] - cs[a]);
+  return curve[a] + f * (curve[b] - curve[a]);
+}
+
+const globalCurve = () => curveOf(state.cal, +$("globalEm").value);
+const globalTemp = (count, curve) => tempOn(state.cal, curve, count);
+
+const ROOM_C = 20;        // the first line of a sample has had no pass before it
+
+// A point's value is the median of the layer readings that clear the validity
+// threshold. The readings are stored, so moving the threshold is just this
+// filter and no file is read again.
+function pooledOf(p, thr){
+  if (!p.obs) return {c: p.count === undefined ? null : p.count, n: p.n || 0};
+  const v = p.obs.filter(o => o[1] >= thr).map(o => o[0]).sort((a,b) => a-b);
+  return {c: v.length ? v[v.length >> 1] : null, n: v.length};
+}
+
+// Distance along the line, not image x: the origin is where that line started,
+// so a bidirectional file's left-to-right lines run the same way on the plot as
+// its right-to-left ones instead of mirroring them.
+// Is this box running off the TOP of its table rather than the bottom?
+// `valid%` counts the pixels inside [lo, hi] without saying which end the rest
+// fell off, so the box mean settles it: a cold failure sits down near `lo`, a
+// saturated one is pinned at the ceiling. Deliberately read from the raw
+// readings, before the validity filter — saturated readings are exactly the
+// ones that filter throws away, so filtering first would hide them.
+function saturated(p, cal){
+  const obs = p.obs;
+  if (!obs || !obs.length || !cal) return false;
+  const mid = (cal.lo + cal.hi) / 2;
+  let hot = 0;
+  for (const o of obs) if (o[1] < 100 && o[0] > mid) hot++;
+  return hot * 2 >= obs.length;         // most layers saw it saturate
+}
+
+// Every point of one sample, by line: distance along the line, the pooled
+// temperature (null where nothing readable survives the threshold) and whether
+// the box was saturated.
+function samplePoints(g, cal, zone, em, thr){
+  const out = new Map();
+  if (!g || !g.points || !cal) return out;
+  const loL = zone*19 + 1, hiL = zone*19 + 19;
+  const curve = curveOf(cal, em);
+  const byLine = new Map();
+  for (const p of g.points){
+    if (!p.line || p.line < loL || p.line > hiL) continue;
+    if (!byLine.has(p.line)) byLine.set(p.line, []);
+    byLine.get(p.line).push(p);
+  }
+  for (const [line, arr] of byLine){
+    arr.sort((x,y) => x.frame - y.frame);
+    const x0 = arr[0].x;                // the origin is where the line started
+    const pts = arr.map(p => {
+      const q = pooledOf(p, thr);
+      return {d: Math.abs(p.x - x0), t: tempOn(cal, curve, q.c), n: q.n,
+              sat: saturated(p, cal)};
+    });
+    pts.sort((x,y) => x.d - y.d);
+    out.set(line, pts);
+  }
+  return out;
+}
+
+// Distance along the line, not image x: the origin is where that line started,
+// so a bidirectional file's left-to-right lines run the same way on the plot as
+// its right-to-left ones instead of mirroring them.
+function tracesOf(g, cal, zone, em, thr, forceFirstRoom){
+  const loL = zone*19 + 1;
+  const out = [];
+  for (const [line, pts] of samplePoints(g, cal, zone, em, thr)){
+    const first = forceFirstRoom && line === loL;
+    const keep = first ? pts.map(p => ({...p, t: ROOM_C}))
+                       : pts.filter(p => p.t !== null && p.t !== undefined);
+    if (keep.length)
+      out.push({line, pts: keep, first, color: sampleBlue(line - loL)});
+  }
+  return out;
+}
+
+function plotTraces(ctx, cvs, traces, caption, empty){
+  const W = cvs.width, H = cvs.height;
+  ctx.clearRect(0,0,W,H);
+  ctx.fillStyle = "#101319"; ctx.fillRect(0,0,W,H);
+  const L = 62, R = 14, T = 16, B = 34;
+  const pw = W - L - R, ph = H - T - B;
+  ctx.strokeStyle = "#2a2e36"; ctx.lineWidth = 1;
+  ctx.strokeRect(L, T, pw, ph);
+  if (!traces.length){
+    ctx.fillStyle = "#5f6773"; ctx.font = "13px monospace";
+    ctx.fillText(empty || "nothing to show", L + 14, T + 30);
+    return;
+  }
+  const ds = traces.flatMap(t => t.pts.map(p => p.d));
+  const ts = traces.flatMap(t => t.pts.map(p => p.t));
+  const d0 = 0, d1 = Math.max(...ds) || 1;
+  let t0 = Math.min(...ts), t1 = Math.max(...ts);
+  if (t1 - t0 < 5){ t0 -= 2; t1 += 2; }
+  const px = v => L + (v - d0) / ((d1 - d0) || 1) * pw;
+  const py = v => T + ph - (v - t0) / ((t1 - t0) || 1) * ph;
+
+  ctx.font = "11px monospace";
+  for (let i = 0; i <= 4; i++){
+    const v = t0 + (t1 - t0) * i / 4, y = py(v);
+    ctx.strokeStyle = "#1c2028";
+    ctx.beginPath(); ctx.moveTo(L, y); ctx.lineTo(L+pw, y); ctx.stroke();
+    ctx.fillStyle = "#78808c"; ctx.fillText(v.toFixed(0), 8, y + 4);
+  }
+  for (let i = 0; i <= 5; i++){
+    const v = d0 + (d1 - d0) * i / 5, x = px(v);
+    ctx.strokeStyle = "#1c2028";
+    ctx.beginPath(); ctx.moveTo(x, T); ctx.lineTo(x, T+ph); ctx.stroke();
+    ctx.fillStyle = "#78808c"; ctx.fillText(v.toFixed(0), x - 12, T + ph + 16);
+  }
+  ctx.fillStyle = "#aab3c0"; ctx.font = "12px monospace";
+  ctx.fillText("distance along the line (px)", L + pw/2 - 80, H - 8);
+  ctx.save(); ctx.translate(14, T + ph/2 + 26); ctx.rotate(-Math.PI/2);
+  ctx.fillText("pre-heat °C", 0, 0); ctx.restore();
+
+  for (const tr of traces){
+    ctx.strokeStyle = tr.color || sampleBlue(0);
+    ctx.lineWidth = tr.first ? 2 : 1.2;
+    ctx.globalAlpha = tr.first ? 1 : 0.85;
+    ctx.beginPath();
+    tr.pts.forEach((p,i) => i ? ctx.lineTo(px(p.d), py(p.t)) : ctx.moveTo(px(p.d), py(p.t)));
+    ctx.stroke();
+  }
+  ctx.globalAlpha = 1;
+  ctx.fillStyle = "#78808c"; ctx.font = "11px monospace";
+  ctx.fillText(caption, L + 6, T + 12);
+}
+
+// The pair is always shown side by side: LT on the left, HT on the right, and
+// their hand-over below. Which of the two the open file happens to be only
+// decides which one came from `state.global` and which from its partner.
+function drawGlobal(){
+  const zone = +$("globalZone").value;
+  const thr = Math.min(Math.max(+$("globalMinValid").value, 0), 100);
+  const em = +$("globalEm").value;
+  const a = state.global, b = state.globalComp;
+  const pick = cfg => (a && a.config === cfg) ? a : ((b && b.config === cfg) ? b : null);
+  drawOneGlobal(ltctx, gpLT, pick("LT"), "LT", $("ltInfo"), zone, thr, em);
+  drawOneGlobal(htctx, gpHT, pick("HT"), "HT", $("htInfo"), zone, thr, em);
+  drawCombined();
+}
+
+function drawOneGlobal(ctx, cvs, g, cfg, info, zone, thr, em){
+  const cal = state.cals[cfg];
+  info.textContent = g ? g.master.split("_")[0]
+    : (state.data && state.data.config === cfg ? "not computed yet"
+       : "no " + cfg + " partner calculated");
+  const traces = (g && cal) ? tracesOf(g, cal, zone, em, thr, true) : [];
+  const rest = traces.filter(t => !t.first);
+  const pooled = rest.reduce((s,t) => s + t.pts.length, 0);
+  const nmean = pooled
+    ? rest.flatMap(t => t.pts.map(p => p.n)).reduce((s,v) => s+v, 0) / pooled : 0;
+  plotTraces(ctx, cvs, traces,
+    `${traces.length} lines · ${pooled} pooled points · `
+    + `${nmean.toFixed(1)} layers per point (of ${g ? g.n_layers : 0}) at ≥${thr}% valid · `
+    + `line ${zone*19+1} drawn at ${ROOM_C} °C (nothing precedes it)`,
+    g ? (cal ? "nothing readable in this sample" : "calibration not loaded")
+      : "not computed yet");
+}
+
+// HT reads the hot part of a line and LT the cool part, so each line runs on HT
+// from its start and switches to LT once HT has nothing left to give. The
+// switch is one-way: past it the line stays on LT.
+function drawCombined(){
+  const a = state.global, b = state.globalComp;
+  const zone = +$("globalZone").value;
+  const thr = Math.min(Math.max(+$("globalMinValid").value, 0), 100);
+  const em = +$("globalEm").value;
+  if (!a || !b){
+    $("combinedInfo").textContent = state.data && state.data.complement
+      ? `needs ${(state.data.complement || "").split("_")[0]} — run its global temperatures too`
+      : "no complementary file";
+    plotTraces(g2ctx, gp2, [], "",
+      a ? "the matching " + (a.config === "HT" ? "LT" : "HT")
+          + " set has not been calculated" : "not computed yet");
+    return;
+  }
+  const ht = a.config === "HT" ? a : b, lt = a.config === "HT" ? b : a;
+  const htCal = state.cals["HT"], ltCal = state.cals["LT"];
+  if (!htCal || !ltCal){
+    plotTraces(g2ctx, gp2, [], "", "calibration not loaded");
+    return;
+  }
+  const ltPer = samplePoints(lt, ltCal, zone, em, thr);
+  const htPer = samplePoints(ht, htCal, zone, em, thr);
+  const loL = zone*19 + 1;
+  const merged = [];
+  let nLT = 0, nHT = 0, nSat = 0, nBare = 0, satLines = 0;
+  const lines = [...new Set([...ltPer.keys(), ...htPer.keys()])].sort((x,y) => x-y);
+  for (const line of lines){
+    const lp = ltPer.get(line) || [], hp = htPer.get(line) || [];
+    let pts;
+    if (line === loL){
+      // the reference line: nothing preceded it, so it is flat at room
+      // temperature and there is nothing for HT to improve on
+      pts = lp.map(p => ({...p, t: ROOM_C}));
+    } else {
+      const kept = [];
+      let sawSat = false;
+      for (const p of lp){
+        if (p.sat){ sawSat = true; nSat++; continue; }   // off the top of the LT table
+        if (p.t !== null && p.t !== undefined){ kept.push(p); nLT++; }
+      }
+      // HT stands in only where LT saturated and HT itself clears the
+      // threshold. "Where LT saturated" is decided by the nearest LT point,
+      // since the two masters have their own tracks and do not share sample
+      // positions.
+      let used = 0;
+      for (const p of hp){
+        if (p.t === null || p.t === undefined) continue;
+        let near = null, bd = Infinity;
+        for (const q of lp){
+          const dd = Math.abs(q.d - p.d);
+          if (dd < bd){ bd = dd; near = q; }
+        }
+        if (!near || !near.sat) continue;
+        kept.push(p); nHT++; used++;
+      }
+      if (sawSat){ satLines++; if (!used) nBare++; }
+      kept.sort((x,y) => x.d - y.d);
+      pts = kept;
+    }
+    if (!pts.length) continue;
+    merged.push({line, pts, first: line === loL, color: sampleBlue(line - loL)});
+  }
+  $("combinedInfo").textContent =
+    `${ht.master.split("_")[0]} HT + ${lt.master.split("_")[0]} LT`;
+  plotTraces(g2ctx, gp2, merged,
+    `${merged.length} lines · ${nLT} LT points · ${nHT} HT points standing in `
+    + `where LT saturated (${nSat} saturated on ${satLines} lines`
+    + (nBare ? `, ${nBare} with no HT to use` : "") + `) · `
+    + `ε ${em} · ≥${thr}% valid`,
+    "nothing readable in this sample");
+}
+
+$("globalZone").onchange = drawGlobal;
+$("globalEm").addEventListener("input", drawGlobal);
+$("globalMinValid").addEventListener("input", drawGlobal);
+
+function showGlobal(d, reloaded){
+  state.global = d;
+  if (d.min_valid !== undefined && !d.legacy) $("globalMinValid").value = d.min_valid;
+  $("globalMinValid").disabled = !!d.legacy;
+  const skipped = (d.layers || []).filter(L => L.skipped);
+  $("globalInfo").innerHTML =
+    `${d.n_layers} layers · ${d.points.length} points · offset ${d.offset} fr`
+    + ` · ${d.width_px || 5} px box · ${d.config}`
+    + ((d.widths_px && d.widths_px.length > 1)
+        ? ` · <span class="hint">also saved at ${d.widths_px.filter(w => w !== (d.width_px || 5)).join(", ")} px</span>`
+        : "")
+    + (d.legacy
+        ? ` · <b style="color:#e0bb90">saved before the readings were kept — `
+          + `press the button to redo it before changing the threshold</b>` : "")
+    + (skipped.length
+        ? ` · <b style="color:#e0bb90">${skipped.length} layer${skipped.length>1?"s":""} left out</b>`
+          + ` <span style="color:#78808c">(${skipped.map(L => L.file.split("_")[0]).join(", ")}:`
+          + ` ${skipped[0].skipped})</span>`
+        : "")
+    + (reloaded
+        ? ` · <span style="color:#78808c">saved ${d.computed || "earlier"}</span>` : "")
+    + (d.stale
+        ? ` · <b style="color:#e0bb90">the master's track has changed since — press the button to redo it</b>`
+        : "")
+    + (d.saved === false ? ` · <b style="color:#ff4d5e">could not be saved</b>` : "");
+  $("globalPane").style.display = "";
+  $("globalPre").title =
+    "recompute and replace the saved result for this parameter set";
+  Promise.all([calFor("HT"), calFor("LT")]).then(() => drawGlobal());
+}
+
+// the matching file recorded with the other camera setting, if its global
+// temperatures have been calculated too
+async function loadComplement(){
+  state.globalComp = null;
+  const other = state.data && state.data.complement;
+  if (!other || !state.global) return;
+  await calFor(state.global.config);
+  await calFor(state.global.config === "HT" ? "LT" : "HT");
+  const d = await api("/api/globalpreheat?file=" + encodeURIComponent(other)
+                      + "&width_px=" + (+$("preW").value || 5));
+  if (d && !d.error && d.available !== false && d.points) state.globalComp = d;
+  drawGlobal();
+}
+
+// a master that has been done before shows its result straight away
+async function loadSavedGlobal(){
+  state.global = null; state.globalComp = null;
+  $("globalPane").style.display = "none";
+  if (state.dir !== "master" || !state.data || !state.data.config) return;
+  const d = await api("/api/globalpreheat?width_px="
+                      + (+$("preW").value || 5));
+  if (!d || d.available === false || d.error) return;   // nothing saved yet
+  $("globalEm").value = +$("emis").value;
+  showGlobal(d, true);
+  loadComplement();
+}
+
+$("globalPre").onclick = async () => {
+  if (!state.data) return;
+  const b = $("globalPre"), was = b.textContent;
+  const again = !!state.global;
+  b.disabled = true; b.textContent = "reading every layer…";
+  $("globalInfo").textContent = again
+    ? "recomputing — this replaces the saved result"
+    : "this reads the whole parameter set — a few minutes";
+  $("globalPane").style.display = "";
+  try {
+    const d = await api("/api/globalpreheat",
+                        {offset: +$("preOff").value,
+                         width_px: +$("preW").value || 5});
+    if (d.error){ $("globalInfo").textContent = d.error; state.global = null; drawGlobal(); return; }
+    $("globalEm").value = +$("emis").value;
+    showGlobal(d, false);
+    loadComplement();
+  } finally { b.disabled = false; b.textContent = was; }
+};
+
+// ---------- melt pool area ----------
+// Counted on the raw frames server-side: the temperature is turned into a
+// count threshold once and the stack is compared against it, so this measures
+// the image and changes nothing about the tracking.
+let preTimer = null;
+// The square sits at the tracked position of frame n but is read from frame
+// n-offset, while the laser is still that far away. Counting is done on the
+// server against the raw stack; nothing here touches the tracking.
+async function loadPreheat(){
+  state.pre = null;
+  if (!state.data || !state.data.config){ drawPlot(); return; }
+  const gen = state.gen;
+  const d = await api("/api/preheat?em=" + (+$("emis").value)
+                      + "&offset=" + (+$("preOff").value)
+                      + "&width_px=" + (+$("preW").value || 5));
+  if (gen !== state.gen) return;
+  state.pre = d.error ? {error: d.error} : d;
+  drawPlot(); drawOverlay();
+}
+function queuePreheat(){ clearTimeout(preTimer); preTimer = setTimeout(loadPreheat, 300); }
+
+function updatePreNote(){
+  const d = state.data;
+  if (!d || !d.condition || !d.preheat_offset){ $("preNote").textContent = ""; return; }
+  const def = d.preheat_offset, cur = +$("preOff").value;
+  $("preNote").className = cur === def ? "" : "custom";
+  // the unidirectional offsets were measured; HT bidirectional was set by hand
+  const how = /HT bidi/.test(d.condition) ? "set" : "measured";
+  $("preNote").textContent = `${d.condition} → ${def} fr default`
+    + (cur === def ? ` (${how})` : `, now ${cur}`);
+}
+$("preOff").addEventListener("input", () => { updatePreNote(); queuePreheat(); });
+
+// Nudged to the nearest odd value rather than rejected: the step is 2, so the
+// spinner can only land on odd numbers, but typing can still produce an even
+// one and the server refuses those. Snapping is kinder than an error.
+const PX_UM = 42;                       // camera pixel on the sample, approx
+function preWidth(){
+  let w = Math.round(+$("preW").value || 5);
+  if (w < 1) w = 1;
+  if (w > 41) w = 41;
+  if (w % 2 === 0) w += 1;
+  return w;
+}
+function showPreW(){
+  const w = preWidth();
+  $("preWum").textContent = `≈ ${w * PX_UM} µm at ${PX_UM} µm/px`;
+}
+$("preW").addEventListener("input", showPreW);
+$("preW").addEventListener("change", () => {
+  const w = preWidth();
+  if (+$("preW").value !== w) $("preW").value = w;
+  showPreW();
+  queuePreheat();
+  // a saved set for this width may exist already; show it rather than leaving
+  // the pane describing the previous width
+  if (state.global) loadSavedGlobal();
+});
+showPreW();
+$("showPre").addEventListener("change", () => drawOverlay());
+
+let meltTimer = null;
+async function loadMelt(){
+  state.melt = null;
+  if (!state.data || !state.data.config){ drawPlot(); return; }
+  const q = "?em=" + (+$("emis").value) + "&temp=" + (+$("meltT").value);
+  const gen = state.gen;
+  const d = await api("/api/meltarea" + q);
+  if (gen !== state.gen) return;            // a different file was loaded
+  state.melt = d.error ? {error: d.error} : d;
+  drawPlot();
+}
+function queueMelt(){
+  clearTimeout(meltTimer);
+  meltTimer = setTimeout(loadMelt, 350);    // the sweep costs a pass over the stack
+}
+$("meltT").addEventListener("input", queueMelt);
+
+// ---------- scan-line plot ----------
+// successive lines are adjacent on the sample, so step the hue by the golden
+// angle: neighbours come out as different as the palette allows
+function lineColor(l){ return `hsl(${(l * 137.508) % 360} 72% 62%)`; }
+
+function lineAt(z){
+  const d = state.data;
+  return d && d.line ? (d.line[z] ?? null) : null;
+}
+
+// A frame whose line number matches neither of its neighbours' cannot be
+// right: scan lines are traversed in one go, so a line number never appears
+// alone between two others. Counted as an indexing mistake and drawn red.
+function lineIssues(){
+  const seq = [];
+  for (let z = 0; z < state.n; z++) if (pointAt(z) && lineAt(z)) seq.push(z);
+  const bad = new Set();
+  for (let i = 1; i < seq.length - 1; i++){
+    const l = lineAt(seq[i]);
+    if (lineAt(seq[i-1]) !== l && lineAt(seq[i+1]) !== l) bad.add(seq[i]);
+  }
+  return bad;
+}
+
+function drawLines(){
+  const d = state.data;
+  llctx.fillStyle = "#101319";
+  llctx.fillRect(0, 0, lineLayer.width, lineLayer.height);
+  llctx.strokeStyle = "#242832"; llctx.lineWidth = 1;
+  for (let gx = 0; gx <= NX; gx += 32){
+    llctx.beginPath(); llctx.moveTo(gx*LS, 0); llctx.lineTo(gx*LS, NY*LS); llctx.stroke();
+  }
+  for (let gy = 0; gy <= NY; gy += 32){
+    llctx.beginPath(); llctx.moveTo(0, gy*LS); llctx.lineTo(NX*LS, gy*LS); llctx.stroke();
+  }
+  if (!d){ $("lineBadge").textContent = ""; $("unlined").textContent = "";
+           $("lineErr").textContent = ""; drawLineCursor(); return; }
+
+  const sel = Math.max(0, Math.min(57, +$("lineNo").value || 0));
+  const bad = lineIssues();
+  state.lineIssues = bad;
+
+  // the picked line is drawn at twice the weight and full strength; the other
+  // lines fade back. Points with no line stay bright — they are the to-do list
+  let cur = -1, path = [];
+  const flush = () => {
+    if (path.length){
+      const col = cur ? lineColor(cur) : UNLINED;
+      const on = !sel || !cur || cur === sel;
+      const big = sel && cur === sel ? 2 : 1;
+      llctx.globalAlpha = on ? 1 : 0.28;
+      if (path.length > 1){
+        llctx.strokeStyle = col; llctx.lineWidth = (cur ? 2 : 2.5) * big;
+        llctx.beginPath();
+        path.forEach((p, i) => i ? llctx.lineTo(p[0], p[1]) : llctx.moveTo(p[0], p[1]));
+        llctx.stroke();
+      }
+      llctx.fillStyle = col;
+      const r = (cur ? 2 : 3) * big;
+      for (const p of path){ llctx.beginPath(); llctx.arc(p[0], p[1], r, 0, 7); llctx.fill(); }
+      llctx.globalAlpha = 1;
+    }
+    path = [];
+  };
+  for (let z = 0; z < state.n; z++){
+    const p = pointAt(z);
+    if (!p){ flush(); cur = -1; continue; }
+    const l = lineAt(z);
+    if (l !== cur){ flush(); cur = l; }
+    path.push([p.x*LS, p.y*LS]);
+  }
+  flush();
+
+  // where each line begins and ends: a filled circle at the first point, a
+  // ring at the last, so the direction of travel is readable too
+  const ends = new Map();
+  for (let z = 0; z < state.n; z++){
+    const l = lineAt(z);
+    if (!l || !pointAt(z)) continue;
+    const e = ends.get(l);
+    if (!e) ends.set(l, [z, z]); else e[1] = z;
+  }
+  for (const [l, [a, b]] of ends){
+    const on = !sel || l === sel;
+    const big = sel && l === sel ? 2 : 1;
+    const col = lineColor(l);
+    llctx.globalAlpha = on ? 1 : 0.28;
+    const pa = pointAt(a);
+    if (pa){
+      llctx.fillStyle = col;
+      llctx.beginPath(); llctx.arc(pa.x*LS, pa.y*LS, 4*big, 0, 7); llctx.fill();
+      llctx.strokeStyle = "#0d0f14"; llctx.lineWidth = 1.2;
+      llctx.beginPath(); llctx.arc(pa.x*LS, pa.y*LS, 4*big, 0, 7); llctx.stroke();
+    }
+    const pb = b !== a ? pointAt(b) : null;
+    if (pb){
+      llctx.strokeStyle = col; llctx.lineWidth = 2*big;
+      llctx.beginPath(); llctx.arc(pb.x*LS, pb.y*LS, 4.5*big, 0, 7); llctx.stroke();
+    }
+    llctx.globalAlpha = 1;
+  }
+
+  // indexing mistakes on top, always at full strength
+  llctx.fillStyle = "#ff4d5e";
+  llctx.strokeStyle = "#2a0d12"; llctx.lineWidth = 1;
+  for (const z of bad){
+    const p = pointAt(z);
+    if (!p) continue;
+    llctx.beginPath(); llctx.arc(p.x*LS, p.y*LS, 4.5, 0, 7); llctx.fill(); llctx.stroke();
+  }
+
+  let unl = 0, inSel = 0;
+  for (let z = 0; z < state.n; z++){
+    if (!pointAt(z)) continue;
+    if (!lineAt(z)) unl++;
+    if (sel && lineAt(z) === sel) inSel++;
+  }
+  $("lineBadge").innerHTML = sel
+    ? `<span style="color:${lineColor(sel)}">line ${sel}</span> <small>${inSel} pt${inSel===1?"":"s"}</small>`
+    : `<span style="color:${UNLINED}">no line</span>`;
+  $("unlined").innerHTML = unl
+    ? `<b style="color:#e8eaed">${unl}</b> not in a line`
+    : `every point is in a line`;
+  $("lineErr").className = bad.size ? "" : "none";
+  $("lineErr").textContent = bad.size
+    ? `${bad.size} indexing mistake${bad.size>1?"s":""}`
+    : `no indexing mistakes`;
+  const nAuto = Object.keys(d.auto_lines || {}).length;
+  const nHand = Object.keys(d.hand_lines || {}).length;
+  $("autoCount").textContent =
+    (nAuto ? `${nAuto} auto-assigned` : "") +
+    (nAuto && nHand ? " · " : "") +
+    (nHand ? `${nHand} set by hand` : "");
+  drawLineCursor();
+}
+
+function drawLineCursor(){
+  lctx.clearRect(0, 0, lp.width, lp.height);
+  lctx.drawImage(lineLayer, 0, 0);
+  if (!state.data) return;
+  // where the laser is now; when it is off, keep the last position but dim it
+  let z = state.z, p = pointAt(z), live = !!p;
+  for (let k = z; k >= 0 && !p; k--) p = pointAt(k);
+  if (!p) return;
+  const X = p.x*LS, Y = p.y*LS;
+  const l = live ? lineAt(z) : null;
+  lctx.strokeStyle = live ? "#fff" : "rgba(255,255,255,0.35)";
+  lctx.lineWidth = 2.5;
+  lctx.beginPath(); lctx.arc(X, Y, 10, 0, 7); lctx.stroke();
+  if (live){
+    lctx.fillStyle = l ? lineColor(l) : UNLINED;
+    lctx.beginPath(); lctx.arc(X, Y, 5, 0, 7); lctx.fill();
+    lctx.strokeStyle = "rgba(0,0,0,0.6)"; lctx.lineWidth = 1;
+    lctx.beginPath(); lctx.arc(X, Y, 5, 0, 7); lctx.stroke();
+  }
+}
+
+// the stretch of frames around z that share its current line
+function currentRun(){
+  const z = state.z;
+  if (!pointAt(z)) return [z];
+  const target = lineAt(z);
+  let a = z, b = z;
+  while (a-1 >= 0 && pointAt(a-1) && lineAt(a-1) === target) a--;
+  while (b+1 < state.n && pointAt(b+1) && lineAt(b+1) === target) b++;
+  const out = [];
+  for (let k = a; k <= b; k++) out.push(k);
+  return out;
+}
+
+function nearestLine(z){
+  const p = pointAt(z);
+  if (!p || !state.data || !state.data.line) return null;
+  let best = null, bd = Infinity;
+  for (let k = 0; k < state.n; k++){
+    const l = lineAt(k);
+    if (!l) continue;
+    const q = pointAt(k);
+    if (!q) continue;
+    const dd = (q.x-p.x)*(q.x-p.x) + (q.y-p.y)*(q.y-p.y);
+    if (dd < bd){ bd = dd; best = l; }
+  }
+  return best;
+}
+
+lp.addEventListener("click", e => {
+  if (!state.data) return;
+  const r = lp.getBoundingClientRect();
+  const x = (e.clientX-r.left)/r.width*NX, y = (e.clientY-r.top)/r.height*NY;
+  let best = -1, bd = Infinity;
+  for (let z = 0; z < state.n; z++){
+    const p = pointAt(z);
+    if (!p) continue;
+    const dd = (p.x-x)*(p.x-x) + (p.y-y)*(p.y-y);
+    if (dd < bd){ bd = dd; best = z; }
+  }
+  if (best < 0) return;
+  if (e.shiftKey){
+    const l = lineAt(best);
+    if (l) $("lineNo").value = l;
+  } else seek(best);
+});
+
+async function setLine(body){
+  if (!state.data) return;
+  const d = await api("/api/line", body);
+  if (d.error){ $("unlined").textContent = " · " + d.error; return; }
+  applyResults(d);
+  seek(state.z);
+}
+$("assignLine").onclick = () => setLine({
+  frames: $("assignRun").checked ? currentRun() : [state.z],
+  line: Math.max(0, Math.min(57, +$("lineNo").value || 0)) });
+$("lineNo").addEventListener("input", drawLines);
+
+function updateSpanInfo(){
+  const s = state.span;
+  $("spanInfo").textContent = (s.line && (s.start !== null || s.end !== null))
+    ? `line ${s.line}: ${s.start ?? "…"} → ${s.end ?? "…"}`
+    : "";
+}
+
+// Marking both ends redefines the line to span them: every tracked frame in
+// between joins it, and anything of that line outside is dropped, so the
+// extent is exactly what was marked.
+function markSpan(which){
+  if (!state.data) return;
+  const N = Math.max(1, Math.min(57, +$("lineNo").value || 0));
+  const s = state.span;
+  if (s.line !== N){ s.line = N; s.start = null; s.end = null; }
+  s[which] = state.z;
+  if (s.start === null || s.end === null){ updateSpanInfo(); return; }
+  const a = Math.min(s.start, s.end), b = Math.max(s.start, s.end);
+  const frames = [], detach = [];
+  for (let z = 0; z < state.n; z++){
+    if (!pointAt(z)) continue;
+    if (z >= a && z <= b) frames.push(z);
+    else if (lineAt(z) === N) detach.push(z);
+  }
+  state.span = {line:null, start:null, end:null};
+  updateSpanInfo();
+  setLine({frames, line:N, detach});
+}
+$("lineStart").onclick = () => markSpan("start");
+$("lineEnd").onclick = () => markSpan("end");
+
+$("clearMarks").onclick = async () => {
+  if (!state.data) return;
+  const n = Object.keys(state.data.hand_lines || {}).length;
+  if (!n){ $("spanInfo").textContent = "no hand line marks on this file"; return; }
+  if (!confirm(`Delete ${n} hand line assignment${n>1?"s":""} on this file?\n\n`
+             + `Line indexing only — the tracking, your manual points and your `
+             + `deletions are not affected.`)) return;
+  const b = $("clearMarks"), was = b.textContent;
+  b.disabled = true; b.textContent = "…";
+  try {
+    const d = await api("/api/clearlines", {});
+    if (d.error){ $("spanInfo").textContent = d.error; return; }
+    state.span = {line:null, start:null, end:null};
+    applyResults(d);
+    seek(state.z);
+    $("spanInfo").textContent = `cleared ${d.cleared} hand line mark${d.cleared===1?"":"s"}`;
+  } finally { b.disabled = false; b.textContent = was; }
+};
+
+$("autoLines").onclick = async () => {
+  if (!state.data) return;
+  const b = $("autoLines"), was = b.textContent;
+  b.disabled = true; b.textContent = "…";
+  try {
+    const before = Object.keys(state.data.auto_lines || {}).length;
+    const d = await api("/api/autolines", {});
+    if (d.error){ $("spanInfo").textContent = d.error; return; }
+    applyResults(d);
+    seek(state.z);
+    const now = Object.keys(d.auto_lines || {}).length;
+    $("spanInfo").textContent = `auto-assign: ${now} point${now===1?"":"s"} filled in`
+      + (now === before ? " (unchanged)" : "");
+  } finally { b.disabled = false; b.textContent = was; }
+};
+
+// ---------- info panel ----------
+function updateInfo(){
+  const d = state.data, z = state.z;
+  if (!d){ return; }
+  const p = pointAt(z);
+  let flagHtml = "";
+  for (const f of d.flags[z]){
+    if (f === "no_line" && lineAt(z)) continue;   // put on a line by hand since
+    const s = SEV[f]||"info";
+    flagHtml += `<span class="flag sev-${s}">${f}</span>`;
+  }
+  if (state.edits[z]) flagHtml += `<span class="flag sev-man">manual</span>`;
+  if (state.accepted.has(z)) flagHtml += `<span class="flag sev-ok">accepted</span>`;
+  if (state.deleted && state.deleted.has(z)) flagHtml += `<span class="flag sev-del">deleted</span>`;
+  const c = (v,n=1) => v===null||v===undefined ? "–" : (+v).toFixed(n);
+  const ln = d.line ? d.line[z] : null;
+  let lnTxt = "";
+  if (ln){
+    const zone = Math.ceil(ln/19);
+    lnTxt = `   line <b>${ln}</b> = ${ZONES[zone-1]} #${ln-(zone-1)*19}`;
+  }
+  let rawTxt = "";
+  if (d.raw && d.raw[z] && !state.edits[z])
+    rawTxt = `   <span style="color:#8a919c">corrected from (${c(d.raw[z][0])}, ${c(d.raw[z][1])})</span>`;
+  $("info").innerHTML =
+    `frame <b>${z}</b> / ${state.n-1}   (slice ${z+1})   ` +
+    (d.on[z] ? `laser ON` : `laser off`) + lnTxt + `\n` +
+    `front: x=${p?c(p.x):"–"}  y=${p?c(p.y):"–"}   ` +
+    `centroid: (${c(d.cx[z])}, ${c(d.cy[z])})   peak=${fmtIntensity(d.peak[z])}   area=${c(d.area[z],0)}` +
+    (state.melt && state.melt.area
+      ? `   ${state.melt.mode === "saturated" ? "saturated" : "melt"}=${state.melt.area[z]} px` : "") +
+    (state.pre && state.pre.temp && state.pre.temp[z] !== null && state.pre.temp[z] !== undefined
+      ? `   pre=${state.pre.temp[z].toFixed(0)} °C (${state.pre.valid[z]}% valid, ${state.pre.offset} fr back)`
+      : (state.pre && state.pre.counts && state.pre.counts[z] !== null && state.pre.counts[z] !== undefined
+          ? `   pre=${state.pre.counts[z].toFixed(0)} cts (off table)` : "")) +
+    rawTxt + `\n` +
+    (flagHtml || `<span style="color:#5a8f6a">no flags</span>`);
+}
+
+// ---------- playback ----------
+function setPlaying(on){
+  state.playing = on;
+  $("play").textContent = on ? "❚❚" : "▶";
+  if (state.timer) clearInterval(state.timer);
+  if (on){
+    state.timer = setInterval(() => {
+      if (state.z >= state.n-1){ setPlaying(false); return; }
+      seek(state.z+1);
+    }, 1000/(+$("fps").value||30));
+  }
+}
+
+// ---------- interactions ----------
+cv.addEventListener("click", async e => {
+  if (!state.data) return;
+  const r = cv.getBoundingClientRect();
+  const x = (e.clientX-r.left)/r.width*NX, y = (e.clientY-r.top)/r.height*NY;
+  state.edits[state.z] = {x:+x.toFixed(2), y:+y.toFixed(2)};
+  state.deleted.delete(state.z);
+  await api("/api/point", {z:state.z, x, y});
+  buildReview(); drawTimeline(); drawPlot(); drawLines();
+  seek(state.z);
+});
+$("clearPt").onclick = async () => {
+  if (!state.edits[state.z]) return;
+  delete state.edits[state.z];
+  await api("/api/point", {z:state.z, clear:true});
+  buildReview(); drawTimeline(); seek(state.z);
+};
+async function deletePoints(frames, clear){
+  await api("/api/delete", {frames, clear});
+  for (const z of frames){
+    if (clear) state.deleted.delete(z);
+    else { state.deleted.add(z); delete state.edits[z]; }
+  }
+  buildReview(); drawTimeline(); drawPlot(); drawLines(); seek(state.z);
+}
+$("delPt").onclick = () => {
+  if (!state.data) return;
+  const z = state.z;
+  deletePoints([z], state.deleted.has(z));
+};
+function deleteToRunEnd(){
+  if (!state.data) return;
+  const frames = [];
+  for (let k = state.z; k < state.n; k++){
+    const has = state.edits[k] !== undefined ||
+                (state.data.x[k] !== null && state.data.x[k] !== undefined);
+    if (!has) break;
+    frames.push(k);
+  }
+  if (frames.length) deletePoints(frames, false);
+}
+$("accept").onclick = async () => {
+  const z = state.z;
+  if (state.accepted.has(z)){ state.accepted.delete(z); await api("/api/accept",{z, clear:true}); }
+  else { state.accepted.add(z); await api("/api/accept",{z}); }
+  buildReview(); drawTimeline(); seek(z);
+};
+async function impose(clear){
+  const btn = clear ? $("unimpose") : $("impose");
+  const was = btn.textContent;
+  btn.disabled = true;
+  btn.textContent = clear ? "…" : "aligning…";
+  // the master has to be tracked once before it can be imposed, and that
+  // reads a whole stack off disk
+  $("loading").textContent = clear ? "clearing…" : "tracking the master file…";
+  $("loading").style.display = "flex";
+  try {
+    const d = await api("/api/impose", clear ? {clear:true} : {});
+    if (d.error){ $("imposeInfo").textContent = d.error; return; }
+    applyResults(d);
+    seek(state.z);
+  } finally {
+    btn.textContent = was;
+    $("loading").style.display = "none";
+    $("loading").textContent = "loading file…";
+    updateImpose();
+  }
+}
+$("impose").onclick = () => impose(false);
+$("unimpose").onclick = () => impose(true);
+
+$("export").onclick = () => {
+  if (!state.file) return;
+  // the temperature column is only meaningful with an emissivity attached
+  window.location = "/api/export" + (inTemp() ? "?em=" + (+$("emis").value) : "");
+};
+$("exportLines").onclick = () => { if (state.file) window.location = "/api/export_lines"; };
+$("resetC").onclick = () => {
+  if (state.meta){
+    $("vmin").value = Math.floor(state.meta.bg*0.9);
+    $("vmax").value = Math.ceil(state.meta.high*1.01);
+    if (inTemp()){          // the file's own range, shown in the chosen unit
+      const a = toTempClamp(+$("vmin").value), b = toTempClamp(+$("vmax").value);
+      if (a !== null) $("vmin").value = a.toFixed(0);
+      if (b !== null) $("vmax").value = b.toFixed(0);
+    }
+  }
+  seek(state.z);
+};
+$("retrack").onclick = async () => {
+  $("loading").style.display = "flex";
+  const d = await api("/api/retrack",
+    {blob_frac:+$("blobFrac").value, on_frac:+$("onFrac").value,
+     clean:$("cleanup").checked});
+  applyResults(d);
+  $("loading").style.display = "none";
+  seek(state.z);
+};
+$("play").onclick = () => setPlaying(!state.playing);
+$("prevFlag").onclick = () => stepFlag(-1);
+$("nextFlag").onclick = () => stepFlag(1);
+for (const id of ["fErr","fWarn","fInfo"])
+  $(id).onchange = () => { buildReview(); drawTimeline(); };
+for (const id of ["vmin","vmax","logscale","showTrail","showRef","showCent"])
+  $(id).onchange = () => seek(state.z);
+
+function tlSeek(e){
+  const r = tl.getBoundingClientRect();
+  seek(Math.round((e.clientX-r.left)/r.width*(state.n-1)));
+}
+tl.addEventListener("mousedown", e => {
+  tlSeek(e);
+  const mv = ev => tlSeek(ev);
+  const up = () => { window.removeEventListener("mousemove", mv); window.removeEventListener("mouseup", up); };
+  window.addEventListener("mousemove", mv); window.addEventListener("mouseup", up);
+});
+pl.addEventListener("mousedown", e => {
+  const r = pl.getBoundingClientRect();
+  seek(Math.round((e.clientX-r.left)/r.width*(state.n-1)));
+});
+
+window.addEventListener("keydown", e => {
+  if (e.target.tagName === "INPUT") return;
+  const step = e.shiftKey ? 20 : 1;
+  if (e.key === "ArrowRight"){ seek(state.z+step); e.preventDefault(); }
+  else if (e.key === "ArrowLeft"){ seek(state.z-step); e.preventDefault(); }
+  else if (e.key === " "){ setPlaying(!state.playing); e.preventDefault(); }
+  else if (e.key === "n") stepFlag(1);
+  else if (e.key === "p") stepFlag(-1);
+  else if (e.key === "a") $("accept").onclick();
+  else if (e.key === "c") $("clearPt").onclick();
+  else if (e.key === "d") $("delPt").onclick();
+  else if (e.key === "D") deleteToRunEnd();
+});
+
+updateImpose();
+drawLines();
+loadFileList();
+</script>
+</body>
+</html>

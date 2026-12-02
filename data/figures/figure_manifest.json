@@ -1,0 +1,1283 @@
+{
+ "config": {
+  "experiment": {
+   "box_px": 9,
+   "box_um": 378,
+   "px_um": 42,
+   "emissivity": 0.35,
+   "min_valid_pct": 80,
+   "lines": [
+    6,
+    14
+   ],
+   "conditions": 12,
+   "results_loaded": 12
+  },
+  "simulation": {
+   "region": "half ellipse, extruded along the scan",
+   "width_um": 378,
+   "depth_um": 189,
+   "length_um": 377.5,
+   "length_is_implied": false,
+   "matches_box_along_scan": true,
+   "semicircle": true,
+   "inc_front": {
+    "bidi": 1,
+    "uni": 1
+   },
+   "offset_um": {
+    "bidi": 50,
+    "uni": 0
+   },
+   "fill_edges_at_300K": true,
+   "runs": 36
+  },
+  "process": {
+   "absorptivity": 0.6,
+   "hatch_um": 50,
+   "jump_mms": 1000,
+   "layer_um": 50
+  },
+  "drawn": "2026-11-23T07:48:12Z"
+ },
+ "scale": 3,
+ "figures": [
+  {
+   "id": "f9",
+   "n": "Figure 9",
+   "title": "Preheating along the scan vector — uni vs bidi",
+   "caption": "6 mm sample at the condition chosen in the bar — the paper’s own figure 9 is PPC 3, 152 W, 700 mm/s, which is the default. a) unidirectional, b) bidirectional. One trace per scan line. The dashed line marks where the bidirectional HRT equals the constant unidirectional one.",
+   "xlabel": "distance along the scan vector (mm)",
+   "ylabel": "preheating temperature (°C)",
+   "note": "PPC 3 · 152 W · 700 mm/s · 6 mm · lines 6–14 · uni HRT 14.6 ms · bidi 0.05–17.2 ms",
+   "png": "figures/f9.png",
+   "csv": "figures/f9.csv",
+   "width_px": 3540,
+   "height_px": 1560,
+   "points": 288,
+   "empty": "",
+   "series": [
+    {
+     "label": "unidirectional",
+     "kind": "line",
+     "n": 19
+    },
+    {
+     "label": "",
+     "kind": "line",
+     "n": 19
+    },
+    {
+     "label": "",
+     "kind": "line",
+     "n": 19
+    },
+    {
+     "label": "",
+     "kind": "line",
+     "n": 19
+    },
+    {
+     "label": "",
+     "kind": "line",
+     "n": 19
+    },
+    {
+     "label": "",
+     "kind": "line",
+     "n": 18
+    },
+    {
+     "label": "",
+     "kind": "line",
+     "n": 19
+    },
+    {
+     "label": "",
+     "kind": "line",
+     "n": 18
+    },
+    {
+     "label": "",
+     "kind": "line",
+     "n": 18
+    },
+    {
+     "label": "bidirectional",
+     "kind": "line",
+     "n": 13
+    },
+    {
+     "label": "",
+     "kind": "line",
+     "n": 14
+    },
+    {
+     "label": "",
+     "kind": "line",
+     "n": 15
+    },
+    {
+     "label": "",
+     "kind": "line",
+     "n": 15
+    },
+    {
+     "label": "",
+     "kind": "line",
+     "n": 14
+    },
+    {
+     "label": "",
+     "kind": "line",
+     "n": 14
+    },
+    {
+     "label": "",
+     "kind": "line",
+     "n": 13
+    },
+    {
+     "label": "",
+     "kind": "line",
+     "n": 11
+    },
+    {
+     "label": "",
+     "kind": "line",
+     "n": 11
+    }
+   ]
+  },
+  {
+   "id": "f10",
+   "n": "Figure 10",
+   "title": "Mean preheating vs process parameters and vector length",
+   "caption": "Unidirectional only. Mean over lines 6–14, all positions and layers. Error bars are the standard error of the mean — the spread of the underlying points is an order larger and would swamp the separation this figure is about; it is quoted in the header instead.",
+   "xlabel": "process parameter combination",
+   "ylabel": "mean preheating temperature (°C)",
+   "note": "unidirectional · lines 6–14 · 6 mm: 592–619 °C (σ 11) · 4 mm: 658–694 °C (σ 15) · 2 mm: 731–818 °C (σ 37)",
+   "png": "figures/f10.png",
+   "csv": "figures/f10.csv",
+   "width_px": 3540,
+   "height_px": 1560,
+   "points": 18,
+   "empty": "",
+   "series": [
+    {
+     "label": "6 mm vectors",
+     "kind": "marker",
+     "n": 6
+    },
+    {
+     "label": "4 mm vectors",
+     "kind": "marker",
+     "n": 6
+    },
+    {
+     "label": "2 mm vectors",
+     "kind": "marker",
+     "n": 6
+    }
+   ]
+  },
+  {
+   "id": "f11",
+   "n": "Figure 11",
+   "title": "Mean preheating profiles along the scan vector",
+   "caption": "Bidirectional. Averaged across lines 6–14 and layers but not along the vector, so the decay from the turnaround survives. One curve per PPC and vector length.",
+   "xlabel": "distance along the scan vector (mm)",
+   "ylabel": "mean preheating temperature (°C)",
+   "note": "bidirectional · lines 6–14 · 24 bins per vector",
+   "png": "figures/f11.png",
+   "csv": "figures/f11.csv",
+   "width_px": 3540,
+   "height_px": 1560,
+   "points": 358,
+   "empty": "",
+   "series": [
+    {
+     "label": "6 mm",
+     "kind": "line",
+     "n": 23
+    },
+    {
+     "label": "",
+     "kind": "line",
+     "n": 23
+    },
+    {
+     "label": "",
+     "kind": "line",
+     "n": 23
+    },
+    {
+     "label": "",
+     "kind": "line",
+     "n": 23
+    },
+    {
+     "label": "",
+     "kind": "line",
+     "n": 24
+    },
+    {
+     "label": "",
+     "kind": "line",
+     "n": 23
+    },
+    {
+     "label": "4 mm",
+     "kind": "line",
+     "n": 22
+    },
+    {
+     "label": "",
+     "kind": "line",
+     "n": 23
+    },
+    {
+     "label": "",
+     "kind": "line",
+     "n": 22
+    },
+    {
+     "label": "",
+     "kind": "line",
+     "n": 21
+    },
+    {
+     "label": "",
+     "kind": "line",
+     "n": 23
+    },
+    {
+     "label": "",
+     "kind": "line",
+     "n": 20
+    },
+    {
+     "label": "2 mm",
+     "kind": "line",
+     "n": 20
+    },
+    {
+     "label": "",
+     "kind": "line",
+     "n": 20
+    },
+    {
+     "label": "",
+     "kind": "line",
+     "n": 11
+    },
+    {
+     "label": "",
+     "kind": "line",
+     "n": 16
+    },
+    {
+     "label": "",
+     "kind": "line",
+     "n": 12
+    },
+    {
+     "label": "",
+     "kind": "line",
+     "n": 9
+    }
+   ]
+  },
+  {
+   "id": "f12a",
+   "n": "Figure 12a",
+   "title": "Mean preheating vs normalized enthalpy",
+   "caption": "Unidirectional only, lines 6–14. NE is linear in absorptivity α (Eq. 2), so the α box slides this figure's x axis and nothing else about it. At α = 0.6 the values reproduce the paper's Table 1. Points sharing a colour and an x are the paper's test: equal NE and equal vector length should mean equal preheating.",
+   "xlabel": "normalized enthalpy",
+   "ylabel": "mean preheating temperature (°C)",
+   "note": "α = 0.6 · lines 6–14 · 9 pairs at equal NE differ by 10.9 °C on average",
+   "png": "figures/f12a.png",
+   "csv": "figures/f12a.csv",
+   "width_px": 3540,
+   "height_px": 1560,
+   "points": 18,
+   "empty": "",
+   "series": [
+    {
+     "label": "6 mm vectors",
+     "kind": "marker",
+     "n": 6
+    },
+    {
+     "label": "4 mm vectors",
+     "kind": "marker",
+     "n": 6
+    },
+    {
+     "label": "2 mm vectors",
+     "kind": "marker",
+     "n": 6
+    }
+   ]
+  },
+  {
+   "id": "f12b",
+   "n": "Figure 12b",
+   "title": "Mean preheating vs volumetric energy density",
+   "caption": "As 12a for VED (Eq. 1), which is also linear in α. Pairs at equal VED and equal vector length are the second consistency test.",
+   "xlabel": "volumetric energy density (J/mm³)",
+   "ylabel": "mean preheating temperature (°C)",
+   "note": "α = 0.6 · lines 6–14 · 6 pairs at equal VED differ by 27.8 °C on average",
+   "png": "figures/f12b.png",
+   "csv": "figures/f12b.csv",
+   "width_px": 3540,
+   "height_px": 1560,
+   "points": 18,
+   "empty": "",
+   "series": [
+    {
+     "label": "6 mm vectors",
+     "kind": "marker",
+     "n": 6
+    },
+    {
+     "label": "4 mm vectors",
+     "kind": "marker",
+     "n": 6
+    },
+    {
+     "label": "2 mm vectors",
+     "kind": "marker",
+     "n": 6
+    }
+   ]
+  },
+  {
+   "id": "f15a",
+   "n": "Figure 15a",
+   "title": "Preheating temperature vs hatch return time",
+   "caption": "Every point of lines 6–14, all PPCs, both vector lengths and both scan strategies, against the HRT its position implies. Red unidirectional, blue bidirectional; circles from the LT camera, stars from HT. The claim under test is that the two strategies collapse onto one trend.",
+   "xlabel": "hatch return time (ms)",
+   "ylabel": "preheating temperature (°C)",
+   "note": "4350 points · lines 6–14 · the red columns are unidirectional — one HRT per condition, so all of its points stack",
+   "png": "figures/f15a.png",
+   "csv": "figures/f15a.csv",
+   "width_px": 3540,
+   "height_px": 1560,
+   "points": 4350,
+   "empty": "",
+   "series": [
+    {
+     "label": "uni LT",
+     "kind": "marker",
+     "n": 2384
+    },
+    {
+     "label": "uni HT",
+     "kind": "marker",
+     "n": 30
+    },
+    {
+     "label": "bidi LT",
+     "kind": "marker",
+     "n": 1433
+    },
+    {
+     "label": "bidi HT",
+     "kind": "marker",
+     "n": 503
+    }
+   ]
+  },
+  {
+   "id": "f15b",
+   "n": "Figure 15b",
+   "title": "The same data with the paper's fitted model",
+   "caption": "Fit of T(HRT) = a·HRT−b·e−c/HRT by least squares, with a 95 % observation band. The paper reports a = 1359, b = 0.271, c = 0.2167 and R² = 0.85 — its own curve is drawn dashed for comparison.",
+   "xlabel": "hatch return time (ms)",
+   "ylabel": "preheating temperature (°C)",
+   "note": "a = 1124  b = 0.210  c = 0.0445 · R² = 0.677 · RMSE 59.3 °C · n = 4350 · peak of the model at 0.21 ms",
+   "png": "figures/f15b.png",
+   "csv": "figures/f15b.csv",
+   "width_px": 3540,
+   "height_px": 1560,
+   "points": 4833,
+   "empty": "",
+   "series": [
+    {
+     "label": "measurements",
+     "kind": "marker",
+     "n": 4350
+    },
+    {
+     "label": "95 % observation",
+     "kind": "band",
+     "n": 161
+    },
+    {
+     "label": "this fit",
+     "kind": "line",
+     "n": 161
+    },
+    {
+     "label": "paper's coefficients",
+     "kind": "line",
+     "n": 161
+    }
+   ]
+  },
+  {
+   "id": "f13",
+   "n": "Figure 13",
+   "title": "Experiment against simulation along the scan vector",
+   "caption": "The condition chosen in the bar, 6 mm, bidirectional — the paper’s own figure 13 is PPC 3, 152 W, 700 mm/s, which is the default. Blue measured, orange simulated: the heavy line is the mean over the scan lines in the window, the band is ± 1 standard deviation across those lines. Both sides are binned the same way, in 24 bins along the vector, and a bin is drawn only where at least three lines reach it. The per-line fan behind these means is Sim 1.",
+   "xlabel": "distance along the scan vector (mm)",
+   "ylabel": "preheating temperature (°C)",
+   "note": "PPC 3 · 152 W · 700 mm/s · 6 mm · bidi · lines 6–14 · mean ± 1 sd over 24 bins · 118 measured and 203 simulated readings",
+   "png": "figures/f13.png",
+   "csv": "figures/f13.csv",
+   "width_px": 3540,
+   "height_px": 1560,
+   "points": 90,
+   "empty": "",
+   "series": [
+    {
+     "label": "",
+     "kind": "band",
+     "n": 22
+    },
+    {
+     "label": "measured",
+     "kind": "line",
+     "n": 22
+    },
+    {
+     "label": "",
+     "kind": "band",
+     "n": 23
+    },
+    {
+     "label": "simulated",
+     "kind": "line",
+     "n": 23
+    }
+   ]
+  },
+  {
+   "id": "s1",
+   "n": "Sim 1",
+   "title": "Measured and simulated along the scan vector",
+   "caption": "PPC 3 (152 W, 700 mm/s), 6 mm sample. Grey measured, red simulated, one trace per scan line in the chosen window. The simulated lines open on material the beam left microseconds earlier and run far above anything the camera reports, so the axis follows the measurement and the simulated traces are clipped to it.",
+   "xlabel": "distance along the scan vector (mm)",
+   "ylabel": "preheating temperature (°C)",
+   "note": "PPC 3 · 152 W · 700 mm/s · 6 mm · lines 6–14 · axis set by the measurement",
+   "png": "figures/s1.png",
+   "csv": "figures/s1.csv",
+   "width_px": 3540,
+   "height_px": 1560,
+   "points": 692,
+   "empty": "",
+   "series": [
+    {
+     "label": "measured uni",
+     "kind": "line",
+     "n": 19
+    },
+    {
+     "label": "",
+     "kind": "line",
+     "n": 19
+    },
+    {
+     "label": "",
+     "kind": "line",
+     "n": 19
+    },
+    {
+     "label": "",
+     "kind": "line",
+     "n": 19
+    },
+    {
+     "label": "",
+     "kind": "line",
+     "n": 19
+    },
+    {
+     "label": "",
+     "kind": "line",
+     "n": 18
+    },
+    {
+     "label": "",
+     "kind": "line",
+     "n": 19
+    },
+    {
+     "label": "",
+     "kind": "line",
+     "n": 18
+    },
+    {
+     "label": "",
+     "kind": "line",
+     "n": 18
+    },
+    {
+     "label": "simulated uni",
+     "kind": "line",
+     "n": 22
+    },
+    {
+     "label": "",
+     "kind": "line",
+     "n": 23
+    },
+    {
+     "label": "",
+     "kind": "line",
+     "n": 22
+    },
+    {
+     "label": "",
+     "kind": "line",
+     "n": 22
+    },
+    {
+     "label": "",
+     "kind": "line",
+     "n": 23
+    },
+    {
+     "label": "",
+     "kind": "line",
+     "n": 22
+    },
+    {
+     "label": "",
+     "kind": "line",
+     "n": 22
+    },
+    {
+     "label": "",
+     "kind": "line",
+     "n": 23
+    },
+    {
+     "label": "",
+     "kind": "line",
+     "n": 22
+    },
+    {
+     "label": "measured bidi",
+     "kind": "line",
+     "n": 13
+    },
+    {
+     "label": "",
+     "kind": "line",
+     "n": 14
+    },
+    {
+     "label": "",
+     "kind": "line",
+     "n": 15
+    },
+    {
+     "label": "",
+     "kind": "line",
+     "n": 15
+    },
+    {
+     "label": "",
+     "kind": "line",
+     "n": 14
+    },
+    {
+     "label": "",
+     "kind": "line",
+     "n": 14
+    },
+    {
+     "label": "",
+     "kind": "line",
+     "n": 13
+    },
+    {
+     "label": "",
+     "kind": "line",
+     "n": 11
+    },
+    {
+     "label": "",
+     "kind": "line",
+     "n": 11
+    },
+    {
+     "label": "simulated bidi",
+     "kind": "line",
+     "n": 22
+    },
+    {
+     "label": "",
+     "kind": "line",
+     "n": 23
+    },
+    {
+     "label": "",
+     "kind": "line",
+     "n": 23
+    },
+    {
+     "label": "",
+     "kind": "line",
+     "n": 22
+    },
+    {
+     "label": "",
+     "kind": "line",
+     "n": 23
+    },
+    {
+     "label": "",
+     "kind": "line",
+     "n": 22
+    },
+    {
+     "label": "",
+     "kind": "line",
+     "n": 23
+    },
+    {
+     "label": "",
+     "kind": "line",
+     "n": 22
+    },
+    {
+     "label": "",
+     "kind": "line",
+     "n": 23
+    }
+   ]
+  },
+  {
+   "id": "xG",
+   "n": "Added G",
+   "title": "What the HRT model misses — residuals by line index",
+   "caption": "Mean residual of the Figure 15b fit against line index, split by scan strategy. HRT cannot see line index at all, so any slope here is variance the model is blind to. It is the largest single missing effect, and it is why the paper's \"steady state\" window still drifts. The header gives, for each candidate variable, the share of residual variance its group means account for.",
+   "xlabel": "line index within the sample",
+   "ylabel": "mean residual (°C)",
+   "note": "share of residual variance: line index 23.5 % · scan 4.8 % · PPC 10.1 % · vector length 0.5 % — HRT absorbs the length almost completely, which is the claim it was made for",
+   "png": "figures/xG.png",
+   "csv": "figures/xG.csv",
+   "width_px": 3540,
+   "height_px": 1560,
+   "points": 38,
+   "empty": "",
+   "series": [
+    {
+     "label": "",
+     "kind": "line",
+     "n": 2
+    },
+    {
+     "label": "uni",
+     "kind": "line+marker",
+     "n": 18
+    },
+    {
+     "label": "bidi",
+     "kind": "line+marker",
+     "n": 18
+    }
+   ]
+  },
+  {
+   "id": "xH",
+   "n": "Added H",
+   "title": "The model with the two terms HRT leaves out",
+   "caption": "Beyond the paper. The same fit plus two additive terms with physical readings: line index, the intra-layer accumulation a single hatch return cannot express, and scan velocity, the energy-per-length a return time does not carry. Curves are drawn at three line indices. The HRT coefficients barely move, so the extra terms take variance HRT never addressed rather than stealing its explanatory power.",
+   "xlabel": "hatch return time (ms)",
+   "ylabel": "preheating temperature (°C)",
+   "note": "+10.8 °C per line · -0.150 °C per mm/s · R² 0.768 against 0.677 for HRT alone · RMSE 50.2 against 59.3 °C · a 1143 b 0.219 c 0.0488 (was 1124, 0.210, 0.0445)",
+   "png": "figures/xH.png",
+   "csv": "figures/xH.csv",
+   "width_px": 3540,
+   "height_px": 1560,
+   "points": 1865,
+   "empty": "",
+   "series": [
+    {
+     "label": "line 6",
+     "kind": "marker",
+     "n": 488
+    },
+    {
+     "label": "",
+     "kind": "line",
+     "n": 141
+    },
+    {
+     "label": "line 10",
+     "kind": "marker",
+     "n": 482
+    },
+    {
+     "label": "",
+     "kind": "line",
+     "n": 141
+    },
+    {
+     "label": "line 14",
+     "kind": "marker",
+     "n": 472
+    },
+    {
+     "label": "",
+     "kind": "line",
+     "n": 141
+    }
+   ]
+  },
+  {
+   "id": "xA",
+   "n": "Added A",
+   "title": "Does HRT really collapse the two strategies?",
+   "caption": "Residuals of the Figure 15b fit against HRT, split by scan strategy. The paper's central claim is that unidirectional and bidirectional data fall on one trend in HRT. If that holds the two clouds straddle zero together; a systematic offset between them means HRT alone does not explain the difference. Lines are binned medians.",
+   "xlabel": "hatch return time (ms)",
+   "ylabel": "measured − fitted (°C)",
+   "note": "mean residual: uni -11.7 °C · bidi 14.3 °C · separation 26.0 °C · y clipped to the central 99 %",
+   "png": "figures/xA.png",
+   "csv": "figures/xA.csv",
+   "width_px": 3540,
+   "height_px": 1560,
+   "points": 4380,
+   "empty": "",
+   "series": [
+    {
+     "label": "",
+     "kind": "line",
+     "n": 2
+    },
+    {
+     "label": "uni",
+     "kind": "marker",
+     "n": 2414
+    },
+    {
+     "label": "uni median",
+     "kind": "line",
+     "n": 6
+    },
+    {
+     "label": "bidi",
+     "kind": "marker",
+     "n": 1936
+    },
+    {
+     "label": "bidi median",
+     "kind": "line",
+     "n": 22
+    }
+   ]
+  },
+  {
+   "id": "xB",
+   "n": "Added B",
+   "title": "Preheating vs HRT, coloured by scan vector length",
+   "caption": "The same data as Figure 15a re-coloured. If HRT is the single controlling variable, the three vector lengths should lie on top of one another; any separation by colour is variance HRT does not capture.",
+   "xlabel": "hatch return time (ms)",
+   "ylabel": "preheating temperature (°C)",
+   "note": "lines 6–14",
+   "png": "figures/xB.png",
+   "csv": "figures/xB.csv",
+   "width_px": 3540,
+   "height_px": 1560,
+   "points": 4350,
+   "empty": "",
+   "series": [
+    {
+     "label": "6 mm vectors",
+     "kind": "marker",
+     "n": 2246
+    },
+    {
+     "label": "4 mm vectors",
+     "kind": "marker",
+     "n": 1448
+    },
+    {
+     "label": "2 mm vectors",
+     "kind": "marker",
+     "n": 656
+    }
+   ]
+  },
+  {
+   "id": "xC",
+   "n": "Added C",
+   "title": "The HRT axis itself, and where the data actually sits",
+   "caption": "Eq. 5 and 6 drawn out: unidirectional HRT is flat along a track, bidirectional grows linearly from h/Vjump at the turnaround. Circles mark the HRT range the measurements really cover. The short-HRT end is barely sampled, which is why the fitted c is far less certain than a and b.",
+   "xlabel": "distance along the scan vector (mm)",
+   "ylabel": "hatch return time (ms)",
+   "note": "measured bidi HRT 0.05–25.4 ms · only 26 of 1936 points below 1 ms",
+   "png": "figures/xC.png",
+   "csv": "figures/xC.csv",
+   "width_px": 3540,
+   "height_px": 1560,
+   "points": 2668,
+   "empty": "",
+   "series": [
+    {
+     "label": "6 mm bidi",
+     "kind": "line",
+     "n": 61
+    },
+    {
+     "label": "6 mm uni",
+     "kind": "line",
+     "n": 61
+    },
+    {
+     "label": "",
+     "kind": "line",
+     "n": 61
+    },
+    {
+     "label": "",
+     "kind": "line",
+     "n": 61
+    },
+    {
+     "label": "4 mm bidi",
+     "kind": "line",
+     "n": 61
+    },
+    {
+     "label": "4 mm uni",
+     "kind": "line",
+     "n": 61
+    },
+    {
+     "label": "",
+     "kind": "line",
+     "n": 61
+    },
+    {
+     "label": "",
+     "kind": "line",
+     "n": 61
+    },
+    {
+     "label": "2 mm bidi",
+     "kind": "line",
+     "n": 61
+    },
+    {
+     "label": "2 mm uni",
+     "kind": "line",
+     "n": 61
+    },
+    {
+     "label": "",
+     "kind": "line",
+     "n": 61
+    },
+    {
+     "label": "",
+     "kind": "line",
+     "n": 61
+    },
+    {
+     "label": "measured (bidi)",
+     "kind": "marker",
+     "n": 1936
+    }
+   ]
+  },
+  {
+   "id": "xD",
+   "n": "Added D",
+   "title": "Measured against fitted — parity",
+   "caption": "Every point of Figure 15b against what the model predicts for its HRT, with the 1:1 line. Curvature away from the diagonal shows where the functional form, rather than scatter, is the limitation.",
+   "xlabel": "fitted temperature (°C)",
+   "ylabel": "measured temperature (°C)",
+   "note": "R² 0.677 · RMSE 59.3 °C · n 4350",
+   "png": "figures/xD.png",
+   "csv": "figures/xD.csv",
+   "width_px": 3540,
+   "height_px": 1560,
+   "points": 4352,
+   "empty": "",
+   "series": [
+    {
+     "label": "1:1",
+     "kind": "line",
+     "n": 2
+    },
+    {
+     "label": "uni",
+     "kind": "marker",
+     "n": 2414
+    },
+    {
+     "label": "bidi",
+     "kind": "marker",
+     "n": 1936
+    }
+   ]
+  },
+  {
+   "id": "xE",
+   "n": "Added E",
+   "title": "Why lines 6–14 — preheating across the line index",
+   "caption": "Mean preheating per line index, all 19 lines, so the edge effects the steady-state window is meant to exclude are visible. The shaded band is the window in use. The first lines sit on cold neighbouring material and the last approach the quasi-adiabatic sample boundary.",
+   "xlabel": "line index within the sample",
+   "ylabel": "mean preheating temperature (°C)",
+   "note": "○ unidirectional · □ bidirectional · error bars are the standard error",
+   "png": "figures/xE.png",
+   "csv": "figures/xE.csv",
+   "width_px": 3540,
+   "height_px": 1560,
+   "points": 108,
+   "empty": "",
+   "series": [
+    {
+     "label": "6 mm uni",
+     "kind": "line+marker",
+     "n": 18
+    },
+    {
+     "label": "4 mm uni",
+     "kind": "line+marker",
+     "n": 18
+    },
+    {
+     "label": "2 mm uni",
+     "kind": "line+marker",
+     "n": 18
+    },
+    {
+     "label": "6 mm bidi",
+     "kind": "line+marker",
+     "n": 18
+    },
+    {
+     "label": "4 mm bidi",
+     "kind": "line+marker",
+     "n": 18
+    },
+    {
+     "label": "2 mm bidi",
+     "kind": "line+marker",
+     "n": 18
+    }
+   ]
+  },
+  {
+   "id": "s2",
+   "n": "Sim 2",
+   "title": "Simulated vs measured mean preheating — parity",
+   "caption": "One marker per processing condition, scan pattern and vector length: 36 cases. The diagonal is agreement; distance from it is the model error for that case. Means are taken over the central half of each vector — the ends are where the two disagree for reasons that are not the model, the turnaround at one end and the camera's box running out of vector at the other.",
+   "xlabel": "measured mean preheating (°C)",
+   "ylabel": "simulated mean preheating (°C)",
+   "note": "36 cases, central half of each vector · mean simulated − measured -18 °C · RMS 92 °C · ○ uni □ bidi",
+   "png": "figures/s2.png",
+   "csv": "figures/s2.csv",
+   "width_px": 3540,
+   "height_px": 1560,
+   "points": 38,
+   "empty": "",
+   "series": [
+    {
+     "label": "1:1",
+     "kind": "line",
+     "n": 2
+    },
+    {
+     "label": "6 mm uni",
+     "kind": "marker",
+     "n": 6
+    },
+    {
+     "label": "6 mm bidi",
+     "kind": "marker",
+     "n": 6
+    },
+    {
+     "label": "4 mm uni",
+     "kind": "marker",
+     "n": 6
+    },
+    {
+     "label": "4 mm bidi",
+     "kind": "marker",
+     "n": 6
+    },
+    {
+     "label": "2 mm uni",
+     "kind": "marker",
+     "n": 6
+    },
+    {
+     "label": "2 mm bidi",
+     "kind": "marker",
+     "n": 6
+    }
+   ]
+  },
+  {
+   "id": "s3",
+   "n": "Sim 3",
+   "title": "Simulated − measured against vector length",
+   "caption": "The signed difference per case. A uniform offset would put the three groups at the same height; a trend across vector length points at something that scales with the sample rather than a constant calibration error. Means are over the central half of each vector.",
+   "xlabel": "vector length (mm)",
+   "ylabel": "simulated − measured (°C)",
+   "note": "central half of each vector · mean by length — 6 mm -89 °C · 4 mm -14 °C · 2 mm +47 °C · ○ uni □ bidi",
+   "png": "figures/s3.png",
+   "csv": "figures/s3.csv",
+   "width_px": 3540,
+   "height_px": 1560,
+   "points": 38,
+   "empty": "",
+   "series": [
+    {
+     "label": "agreement",
+     "kind": "line",
+     "n": 2
+    },
+    {
+     "label": "uni",
+     "kind": "marker",
+     "n": 18
+    },
+    {
+     "label": "bidi",
+     "kind": "marker",
+     "n": 18
+    }
+   ]
+  },
+  {
+   "id": "s5",
+   "n": "Sim 5",
+   "title": "Mean preheating by condition — measured vs simulated",
+   "caption": "Unidirectional, paired by processing parameter combination and joined where both exist. Filled markers are the measurement, hollow the simulation.",
+   "xlabel": "process parameter combination",
+   "ylabel": "mean preheating temperature (°C)",
+   "note": "unidirectional · lines 6–14 · ○ measured · □ simulated, joined per condition",
+   "png": "figures/s5.png",
+   "csv": "figures/s5.csv",
+   "width_px": 3540,
+   "height_px": 1560,
+   "points": 72,
+   "empty": "",
+   "series": [
+    {
+     "label": "",
+     "kind": "line",
+     "n": 2
+    },
+    {
+     "label": "",
+     "kind": "line",
+     "n": 2
+    },
+    {
+     "label": "",
+     "kind": "line",
+     "n": 2
+    },
+    {
+     "label": "",
+     "kind": "line",
+     "n": 2
+    },
+    {
+     "label": "",
+     "kind": "line",
+     "n": 2
+    },
+    {
+     "label": "",
+     "kind": "line",
+     "n": 2
+    },
+    {
+     "label": "6 mm measured",
+     "kind": "marker",
+     "n": 6
+    },
+    {
+     "label": "6 mm simulated",
+     "kind": "marker",
+     "n": 6
+    },
+    {
+     "label": "",
+     "kind": "line",
+     "n": 2
+    },
+    {
+     "label": "",
+     "kind": "line",
+     "n": 2
+    },
+    {
+     "label": "",
+     "kind": "line",
+     "n": 2
+    },
+    {
+     "label": "",
+     "kind": "line",
+     "n": 2
+    },
+    {
+     "label": "",
+     "kind": "line",
+     "n": 2
+    },
+    {
+     "label": "",
+     "kind": "line",
+     "n": 2
+    },
+    {
+     "label": "4 mm measured",
+     "kind": "marker",
+     "n": 6
+    },
+    {
+     "label": "4 mm simulated",
+     "kind": "marker",
+     "n": 6
+    },
+    {
+     "label": "",
+     "kind": "line",
+     "n": 2
+    },
+    {
+     "label": "",
+     "kind": "line",
+     "n": 2
+    },
+    {
+     "label": "",
+     "kind": "line",
+     "n": 2
+    },
+    {
+     "label": "",
+     "kind": "line",
+     "n": 2
+    },
+    {
+     "label": "",
+     "kind": "line",
+     "n": 2
+    },
+    {
+     "label": "",
+     "kind": "line",
+     "n": 2
+    },
+    {
+     "label": "2 mm measured",
+     "kind": "marker",
+     "n": 6
+    },
+    {
+     "label": "2 mm simulated",
+     "kind": "marker",
+     "n": 6
+    }
+   ]
+  },
+  {
+   "id": "h1",
+   "n": "HRT 1",
+   "title": "Preheating vs hatch return time — simulation",
+   "caption": "Every simulated point: six processing conditions, both scan patterns, all three vector lengths, coloured by length. The bidirectional runs sweep a range of HRT along each line while the unidirectional ones sit at a single value per condition, which is why they appear as columns.",
+   "xlabel": "hatch return time (ms)",
+   "ylabel": "preheating temperature (°C)",
+   "note": "4746 simulated points · ○ uni □ bidi · thinned for drawing",
+   "png": "figures/h1.png",
+   "csv": "figures/h1.csv",
+   "width_px": 3540,
+   "height_px": 1560,
+   "points": 4707,
+   "empty": "",
+   "series": [
+    {
+     "label": "6 mm uni",
+     "kind": "marker",
+     "n": 1200
+    },
+    {
+     "label": "6 mm bidi",
+     "kind": "marker",
+     "n": 1200
+    },
+    {
+     "label": "4 mm uni",
+     "kind": "marker",
+     "n": 786
+    },
+    {
+     "label": "4 mm bidi",
+     "kind": "marker",
+     "n": 798
+    },
+    {
+     "label": "2 mm uni",
+     "kind": "marker",
+     "n": 354
+    },
+    {
+     "label": "2 mm bidi",
+     "kind": "marker",
+     "n": 369
+    }
+   ]
+  },
+  {
+   "id": "h2",
+   "n": "HRT 2",
+   "title": "Preheating vs hatch return time — experiment and simulation",
+   "caption": "The same axes for both datasets: measurement in grey, simulation in red, every point from every condition, scan pattern and vector length. The heavy lines are the binned means. If the model reproduced the measurement the two clouds would lie on top of each other; where they separate is where it does not.",
+   "xlabel": "hatch return time (ms)",
+   "ylabel": "preheating temperature (°C)",
+   "note": "4350 measured and 4746 simulated points · binned means over 32 and 26 bins of five or more · thinned for drawing",
+   "png": "figures/h2.png",
+   "csv": "figures/h2.csv",
+   "width_px": 3540,
+   "height_px": 1560,
+   "points": 5059,
+   "empty": "",
+   "series": [
+    {
+     "label": "measured",
+     "kind": "marker",
+     "n": 2501
+    },
+    {
+     "label": "simulated",
+     "kind": "marker",
+     "n": 2500
+    },
+    {
+     "label": "measured, binned",
+     "kind": "line+marker",
+     "n": 32
+    },
+    {
+     "label": "simulated, binned",
+     "kind": "line+marker",
+     "n": 26
+    }
+   ]
+  }
+ ]
+}

@@ -1,0 +1,10 @@
+fit,a,b,c_ms,r2,rms_K,n_readings
+"published, x = HRT (Figure 15b)",1123.5,0.2098,0.04448,0.677,59.33,4350
+"published, x = HRT - its own lead",1058.7,0.1943,0.05407,0.6794,58.26,4334
+"recommended (LT at 1.379, HT left), x = HRT",1131.9,0.2113,0.04565,0.69,58.26,4350
+"recommended (LT at 1.379, HT left), x = HRT - lead used",1056.0,0.1931,0.05348,0.6828,58.09,4334
+"every reading at 1.379 ms, x = HRT",1150.0,0.2174,0.04659,0.7008,58.66,4350
+"every reading at 1.379 ms, x = HRT - 1.379",1027.9,0.1824,0.04379,0.6867,58.22,4314
+"LT only at 1.379 ms, x = HRT",1552.8,0.3166,0.61239,0.7193,56.31,4730
+"LT only at 1.379 ms, x = HRT - 1.379",1119.7,0.2124,0.14649,0.7054,57.67,4728
+"LT only at 1.379, saturated dropped, x = HRT",1668.4,0.3329,1.0013,0.6056,54.6,4253

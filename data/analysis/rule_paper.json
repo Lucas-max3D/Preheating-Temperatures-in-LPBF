@@ -1,0 +1,86 @@
+{
+ "best": {
+  "inc_b": 1,
+  "inc_u": 1,
+  "off_b": 50.0,
+  "off_u": 0.0,
+  "stat": "mean",
+  "fill": true,
+  "width": 378.0,
+  "depth": 189.0,
+  "length": 377.5
+ },
+ "measured_key": "6-14|0.350",
+ "score": {
+  "n": 36,
+  "rms": 92.20289854781804,
+  "bias": -18.469655349794234,
+  "sd": 90.33408178466775,
+  "corr": 0.8920435940451779,
+  "slope": 1.5900612686472335,
+  "r_hrt": -0.7813785838949893,
+  "r_meas": -0.9219603358612081,
+  "fill_frac": 0.016229745370370377,
+  "readings": 2592,
+  "dropped_long": 446,
+  "byL": {
+   "6.0": -89.01963734567902,
+   "4.0": -13.559699074074075,
+   "2.0": 47.17037037037039
+  },
+  "spread": 136.19000771604942
+ },
+ "rule": "the paper's own values, placement fitted",
+ "box_px": 9,
+ "box_um": 378.0,
+ "px_um": 42.0,
+ "note": "The simulated region is the camera's pixel box: 378 um wide across the track, 378 um long along it, with a semicircular cross-section 189 um deep. Nothing about its shape or size is fitted - the width and the length are both 9 camera pixels at 42 um/px, and the depth is half the width.",
+ "why_this_rule": "Every number here is either the paper's or the camera's: lines 6-14 and emissivity 0.350 as the paper adopts them, a region that is the camera's pixel box, and only the offset fitted. It costs 5.1 K of rms against best_rule_matched.json (93.16 against 88.03) and the placement is identical, so the whole difference is the line window.",
+ "length_was_not_a_choice": "The length along the scan used to be a consequence rather than a choice: the region ran from the offset to the end of one increment of travel, and since every deck writes a frame every 250 um of travel, the length was 250 um minus the offset. The published rule's bidirectional offset of 200 um therefore read a region 50 um long against a camera box 378 um square - matched across the track and a factor of 7.5 out along it. Fitting the length moves it to the camera's own box, and rms, correlation and the HRT response all improve together on the way there, which is not what a parameter absorbing a model error looks like.",
+ "why_377_5_and_not_378": "The length is 377.5 um rather than 378: the laser sits at multiples of 250 um along the track and the offsets are multiples of 50, so the window's near face lands exactly on the 5 um node grid, and a round length puts the far face exactly on a node plane. Whether that plane of nodes counts is then decided by float noise - worth 313 K on a 50 um region, where one plane is a tenth of the volume. Half a micron off the grid removes the question.",
+ "cases": "36 cases, the whole matrix, for the first time. Large__8subdivision_213W_700mms_uni came back on 2026-11-10 after its re-export: its parts agree to 1.00000 +- 0.00000 over 4.19 M warm samples where they used to disagree by 0.866 +- 0.009, and its deck now reads absorptivity 0.5 like the other 35. Small__152W_500mms_bidi_8sub came back the same day: its earlier export was 18 %% a hole of NUL bytes at the correct file length, which is why it read as missing rather than broken. Anything fitted before that date is over 34 cases and will not reproduce against these.",
+ "fitted": "inc_front, the two offsets and the measured key, cycled to a fixed point by optimise_length.py; the region is imposed",
+ "r_hrt": {
+  "simulated": -0.7813785838949893,
+  "measured": -0.9130620506207497,
+  "what": "correlation between the pre-heat and the heat recurrence time of the condition, one value per case - bidirectional at the vector mid-point, unidirectional the constant. The target is the measured figure, not the most negative one: a configuration that flattens the simulated response buys rms while this drifts away from it."
+ },
+ "stamped": "2026-11-23",
+ "costs_against_matched_K": 5.13,
+ "emissivity_is_pinned": "0.350, the paper's adopted value, not fitted. Letting it float inside 6-14 reaches 93.0 K at 0.375, but only by moving the bidirectional offset to 200 um, which costs r (0.852 against 0.884) and the HRT response (-0.753 against -0.781). That is the fit escaping through the placement, so it is not used here.",
+ "same_placement_as": "best_rule_matched.json - offsets 50/0 um, inc_front 1/1",
+ "melt_pool_warning": {
+  "problem": "At offset 50 um bidirectional / 0 um unidirectional with a 377.5 um region, the window starts at the beam's own position at the read time, so it reaches across the melt pool. Line 1 is virgin material and should read ambient: it averages 40.6 C above it, peaks at 70.5 C, and 4 of the 36 runs exceed the page's own 60 C alarm. The published rule at offset 200/50 reads 31.4 C mean, 49.8 C max, 0 runs over.",
+  "clean_alternative": "offset 100 um bidirectional / 50 um unidirectional, same 377.5 um length: line 1 reads 29.6 C mean, 39.0 C max, 0 of 36 over the alarm.",
+  "what_it_costs": {
+   "2-19 free emissivity": "rms 89.35 against 88.03, but bias -3.5 against -15.9, r 0.918 against 0.900 and r_hrt -0.805 against -0.781, at emissivity 0.400 rather than 0.350. Better on every physical measure for 1.3 K of rms.",
+   "6-14 at emissivity 0.350": "rms 99.96 against 93.16, bias -44.5. The paper configuration degrades by 6.8 K when the region is pushed off the pool, because at a fixed emissivity it has no way to absorb the drop."
+  },
+  "status": "DECIDED 2026-11-10: keep offset 50/0, the fitted placement. The contamination below is accepted, not resolved, and anyone quoting these rules should know it is there.",
+  "found": "2026-11-10, by the page's own line-1 alarm after the rule was written",
+  "what_line_1_means": "Line 1 is where this is measurable, not where it happens. Line 1 is the only line with no previous pass to pre-heat it, so it is the only one where the beam's own contribution is visible against ambient; the region overlaps the pool on every line the same way. Line 1 is outside both line windows used here (2-19 and 6-14), so the contaminated readings do not enter the score directly - but that is a statement about the diagnostic, not about the other lines."
+ },
+ "score_before_ppc2_relabel": {
+  "score": {
+   "n": 36,
+   "rms": 93.15876326987781,
+   "bias": -20.4110720164609,
+   "sd": 90.89523262037443,
+   "corr": 0.883738724914206,
+   "slope": 1.551777728028395,
+   "r_hrt": -0.7813785838949893,
+   "r_meas": -0.9130620506207497,
+   "fill_frac": 0.016229745370370377,
+   "readings": 2592,
+   "dropped_long": 446,
+   "byL": {
+    "6.0": -89.04105401234568,
+    "4.0": -19.09244907407408,
+    "2.0": 46.90028703703706
+   },
+   "spread": 135.94134104938274
+  },
+  "note": "fitted against the grid built from the mislabelled PPC 2 bidirectional track; kept for tracing anything quoted before 2026-11-23"
+ },
+ "ppc2_relabel": "PPC 2 bidirectional was relabelled on 2026-11-20 and this score is the first one fitted against the correction. Its LT recording (P11, 150 W / 500 mm/s bidirectional) carried 57 line labels spanning 1-59: labels 29 and 30 each covered two separate traversals, so 33 and 34 were never used and everything above 34 sat two labels high. Because the three line ranges 1-19 / 20-38 / 39-57 ARE the three vector lengths, readings were being attributed to the wrong sample and 16 of them, labelled 58 and 59, were dropped altogether. The measured values for 2|bidi|6, 2|bidi|4 and 2|bidi|2 all moved - the 4 mm case by 66 K, from 847.714 to 781.321 C at this key - and no other case in the grid changed: 1881 of 2052 grid values are identical. The refit on the corrected grid returns this same placement and key, so only the score moved."
+}
