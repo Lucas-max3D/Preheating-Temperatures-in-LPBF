@@ -14,7 +14,7 @@ simulated frame is the direct counterpart of a measured one.
 python apps/sim_viewer/app.py        # http://127.0.0.1:8132
 ```
 
-Port **8132** (tracker 8124, ATS viewer 8130, pre-heat viewer 8131). Needs
+Port **8132** (tracker 8124, ATS viewer 8130). Needs
 `flask` and `numpy`. A condition has to be converted once before it appears as
 selectable — see below.
 
@@ -41,8 +41,11 @@ machine that has it.
 ## Converting a condition
 
 ```
-convert.bat "$LPBF_DATA"
+python apps/sim_viewer/convert_top.py "<the condition folder>" [cache dir]
 ```
+
+With no arguments it takes the condition from `lpbf_paths.SIM_DIR` and writes the
+cache under `LPBF_CACHE`.
 
 Writes into `%LOCALAPPDATA%\FlirSimCache\<Size>_<condition>\`:
 

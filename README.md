@@ -42,10 +42,29 @@ built from it.
 
 ## Getting the recordings
 
-The 24 master recordings (24 GiB) and one complete simulation are deposited separately on
-Zenodo — see `CITATION.cff` for the DOI once it is minted. Unpack the recordings into
-`data/masters/`, beside the sidecar files already there, and the tracker will find them.
-Unpack the simulation into `data/simulations/<size>/<condition>/`.
+The recordings and one complete simulation are deposited separately on Zenodo, under
+[10.5281/zenodo.24744841](https://doi.org/10.5281/zenodo.24744841) — 47.9 GB,
+CC-BY-4.0. That is the concept DOI, which always resolves to the newest version of the
+deposit.
+
+Put the recordings in `data/masters/`, beside the sidecar files already there, and the
+tracker will list them. **Keep the file names exactly as deposited**: the camera
+configuration, the scan speed and the direction are read out of the name, and each
+recording's hand-corrected track and preheating readings are found by appending to it,
+so a renamed file silently loses all of them.
+
+The simulation is one condition of the `Large` geometry — 180 W, bidirectional, the
+folder speed of 500 mm/s (the event series runs at twice it, see
+[`docs/sim_viewer.md`](docs/sim_viewer.md)). Put its files in
+`data/simulations/Large/180W_500mms_bidi/` and convert the 16.7 GB surface dump once:
+
+```
+python apps/sim_viewer/convert_top.py "data/simulations/Large/180W_500mms_bidi"
+```
+
+The condition then appears in the viewer. Only `nodes_top.csv` and `topNodes.txt` are
+needed for that; the rest of the deposit's simulation files are the Abaqus input deck and
+the other node sets, kept so the export can be repeated.
 
 Every location can be moved with an environment variable instead; `lpbf_paths.py` lists
 them and `python lpbf_paths.py` prints what they currently resolve to.

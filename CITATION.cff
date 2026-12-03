@@ -55,7 +55,7 @@ references:
     # TODO journal, year, volume, pages and DOI once published.
   - type: dataset
     title: >-
-      Hatch return time in powder bed fusion: infrared recordings and simulation
+      Hatch Return Time governs local preheating in laser powder bed fusion
     authors:
       - family-names: Schlenger
         given-names: Lucas
@@ -67,4 +67,5 @@ references:
         given-names: Maxence
       - family-names: Logé
         given-names: Roland E.
-    # TODO the Zenodo DOI, once minted.
+    doi: 10.5281/zenodo.24744841
+    year: 2026
