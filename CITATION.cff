@@ -22,8 +22,8 @@ authors:
 license: MIT
 repository-code: "https://github.com/Lucas-max3D/Preheating-Temperatures-in-LPBF"
 abstract: >-
-  Four web applications and the analysis scripts behind "Hatch Return Time: a
-  unifying metric for intra-layer heat accumulation in powder bed fusion":
+  Three web applications and the analysis scripts behind "Hatch Return Time
+  governs local preheating in laser powder bed fusion":
   tracking of the melt pool front in high-speed infrared recordings of powder
   bed fusion of Ti-6Al-4V, read-out of the preheating temperature ahead of the
   laser, comparison against finite-element heat conduction simulations of the
@@ -40,8 +40,7 @@ keywords:
 references:
   - type: article
     title: >-
-      Hatch Return Time: a unifying metric for intra-layer heat accumulation in
-      powder bed fusion
+      Hatch Return Time governs local preheating in laser powder bed fusion
     authors:
       - family-names: Schlenger
         given-names: Lucas

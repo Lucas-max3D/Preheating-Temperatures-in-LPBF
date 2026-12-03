@@ -5,8 +5,7 @@ lead of the pre-heat measurement, in one folder, with no dependency on the group
 the box cache, the viewer or the Abaqus export.
 
 Built by `analysis/lead_bundle.py` on 2026-11-30. Reviewed against the manuscript
-*Hatch Return Time: a unifying metric for intra-layer heat accumulation in
-powder bed fusion*.
+*Hatch Return Time governs local preheating in laser powder bed fusion*.
 
 ```
 python regenerate.py            # all tables to stdout, all figures into figures/

@@ -1,7 +1,7 @@
-# Hatch Return Time — preheating temperatures in PBF-LB
+# Hatch Return Time governs local preheating in laser powder bed fusion
 
-Code and derived data for **"Hatch Return Time: a unifying metric for intra-layer heat
-accumulation in powder bed fusion"** — Schlenger, DePond, Guss, Buttard and Logé.
+Code and derived data for the paper of that name — Schlenger, DePond, Guss, Buttard
+and Logé.
 
 Three small web apps open the data this study is built on: the high-speed infrared
 recordings of Ti-6Al-4V powder bed fusion, and the finite-element heat conduction
