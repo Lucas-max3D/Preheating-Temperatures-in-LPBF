@@ -48,10 +48,23 @@ CC-BY-4.0. That is the concept DOI, which always resolves to the newest version 
 deposit.
 
 Put the recordings in `data/masters/`, beside the sidecar files already there, and the
-tracker will list them. **Keep the file names exactly as deposited**: the camera
-configuration, the scan speed and the direction are read out of the name, and each
-recording's hand-corrected track and preheating readings are found by appending to it,
-so a renamed file silently loses all of them.
+tracker will list them. **Keep the file names exactly as deposited**, with the one
+exception below: the camera configuration, the scan speed and the direction are read out
+of the name, and each recording's hand-corrected track and preheating readings are found
+by appending to it, so a renamed file silently loses all of them.
+
+**`344_ P1_Sep_uni_180W_700mms_L6.h5` has to be renamed.** It was deposited without the
+`LT` in its name, but it is an LT recording. Rename it to
+`344_ P1_Sep_uni_LT_180W_700mms_L6.h5` after downloading, or it opens without a
+temperature axis, without its frame rate, and without the track and preheating readings
+that are shipped here for it.
+
+**Twenty of the twenty-four recordings are deposited**, for size. Not deposited:
+`355_ P2_Sep_uni_HT_180W_700mms_L6`, `436_ P10_Sep_uni_HT_150W_500mms_L6`,
+`446_ P11_Sep_bidi_LT_150W_500mms_L6` and `527_ P19_Sep_bidi_LT_128W_500mms_L6`, nor the
+six further recordings from other layers. Their tracks and preheating readings are in
+`data/masters/` all the same, so every published number can still be checked from the
+shipped data; only those recordings themselves cannot be reopened.
 
 The simulation is one condition of the `Large` geometry — 180 W, bidirectional, the
 folder speed of 500 mm/s (the event series runs at twice it, see
@@ -123,7 +136,8 @@ Twenty-four recordings: twelve scan configurations — six PPCs × unidirectiona
 bidirectional — each recorded once at the low-temperature and once at the
 high-temperature camera setting. Every recording holds the 2, 4 and 6 mm samples in one
 field of view, which is how twenty-four recordings give the paper's 36 conditions and 72
-data sets of ten layers.
+data sets of ten layers. Twenty of them are in the Zenodo deposit — see above for which
+four are not, and why.
 
 `data/masters/` holds, for each recording, the files the tracker writes beside it:
 
